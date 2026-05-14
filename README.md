@@ -1,7 +1,7 @@
 # Optimal Rank Selection for Non-negative Matrix Factorization via L2,0-Norm Regularization
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![MATLAB](https://img.shields.io/badge/MATLAB-R2021a+-blue.svg)](https://www.mathworks.com/products/matlab.html)
+[![MATLAB](https://img.shields.io/badge/MATLAB-R2025b+-blue.svg)](https://www.mathworks.com/products/matlab.html)
 <!-- [![Paper](https://img.shields.io/badge/Paper-ArXiv-red.svg)](your_paper_link_here) -->
 
 This repository contains the official MATLAB implementation of the paper **"Optimal Rank Selection for Non-negative Matrix Factorization via $\ell_{2,0}$-Norm Regularization"**.
