@@ -1,16 +1,16 @@
 # Optimal Rank Selection for Nonnegative Matrix Factorization
 
 Official MATLAB code for the paper **“Optimal Rank Selection for
-Nonnegative Matrix Factorization via \(\ell_{2,0}\)-Norm Regularization.”**
+Nonnegative Matrix Factorization via $\ell_{2,0}$-Norm Regularization.”**
 
 The proposed model is
 
-\[
+$$
 \min_{U\ge 0,\;V\ge 0}
 \frac{1}{2}\lVert X-UV^\top\rVert_F^2
 +\frac{\mu}{2}\left(\lVert U\rVert_F^2+\lVert V\rVert_F^2\right)
 +\lambda\left(\lVert U\rVert_{2,0}+\lVert V\rVert_{2,0}\right).
-\]
+$$
 
 Starting from an overestimated factorization dimension, the
 \(\ell_{2,0}\) penalty removes paired columns and estimates the effective
