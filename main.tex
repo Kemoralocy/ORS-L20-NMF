@@ -1,0 +1,924 @@
+\documentclass[lettersize,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts}
+\usepackage{amsthm}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{graphicx}
+%\usepackage{cite}
+\usepackage[colorlinks=true, citecolor=blue, linkcolor=black, urlcolor=blue]{hyperref}
+\usepackage{cleveref}
+
+% 高质量表格排版
+\usepackage{booktabs} % 支持 \toprule, \midrule, \bottomrule, \cmidrule
+\usepackage{multirow} % 支持 \multirow
+\usepackage{makecell} % 支持自定义粗细的 \Xhline
+\usepackage{csvsimple} % 支持 \csvreader 读取 CSV 文件
+
+\usepackage{enumitem}
+
+\newtheorem{remark}{Remark}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\usepackage{amsopn}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\dom}{dom}
+% ==========================================
+% 3. Math Operators (Optimization Standard)
+% ==========================================
+% 带星号(*)使得在 display mode 下下标会位于正下方
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max} % 补充常用的 argmax
+\DeclareMathOperator{\prox}{prox}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\crit}{crit}
+
+% ==========================================
+% 4. Custom Commands (Sets, Spaces, Norms)
+% ==========================================
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Rplus}{\mathbb{R}_+}
+\newcommand{\Omat}[1]{\mathbb{O}^{#1}}   % Orthogonal matrix space
+\newcommand{\Jcal}[1]{\mathcal{J}_{#1}}  % Index set J
+
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\usepackage{mathtools}
+
+% 1. 先定义一个基础的定界符（处理标准的定界符间距）
+\DeclarePairedDelimiter{\basenorm}{\lVert}{\rVert}
+
+% 2. 定义高级的 \norm 命令
+\NewDocumentCommand{\norm}{ s o m }{%
+  \IfBooleanTF{#1}% 如果带有星号 \norm* (开启自动缩放)
+    {\basenorm*{#3}\IfValueT{#2}{_{#2}}}%
+    {\basenorm{#3}\IfValueT{#2}{_{#2}}}%
+}
+
+
+
+% Per SIAM Style Manual, don't say equation in front on an equation.
+\crefformat{equation}{\textup{#2(#1)#3}}
+\crefrangeformat{equation}{\textup{#3(#1)#4--#5(#2)#6}}
+\crefmultiformat{equation}{\textup{#2(#1)#3}}{ and \textup{#2(#1)#3}}
+{, \textup{#2(#1)#3}}{, and \textup{#2(#1)#3}}
+\crefrangemultiformat{equation}{\textup{#3(#1)#4--#5(#2)#6}}%
+{ and \textup{#3(#1)#4--#5(#2)#6}}{, \textup{#3(#1)#4--#5(#2)#6}}{, and \textup{#3(#1)#4--#5(#2)#6}}
+
+% But spell it out at the beginning of a sentence.
+\Crefformat{equation}{#2Equation~\textup{(#1)}#3}
+\Crefrangeformat{equation}{Equations~\textup{#3(#1)#4--#5(#2)#6}}
+\Crefmultiformat{equation}{Equations~\textup{#2(#1)#3}}{ and \textup{#2(#1)#3}}
+{, \textup{#2(#1)#3}}{, and \textup{#2(#1)#3}}
+\Crefrangemultiformat{equation}{Equations~\textup{#3(#1)#4--#5(#2)#6}}%
+{ and \textup{#3(#1)#4--#5(#2)#6}}{, \textup{#3(#1)#4--#5(#2)#6}}{, and \textup{#3(#1)#4--#5(#2)#6}}
+
+% Make number non-italic in any environment.
+\crefdefaultlabelformat{#2\textup{#1}#3}
+
+
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+
+
+\begin{document}
+
+\title{Optimal Rank Selection for Nonnegative Matrix Factorization via $\ell_{2,0}$-Norm Regularization}
+
+\author{Yulin He, and Ran Gu%
+\thanks{This work was funded by the National Key R\&D Program of China (2022YFA1003800), the National Natural Science Foundation of China (12201318), the Natural Science Foundation of Tianjin (25JCJQJC00300), and the Tianjin Science and Technology Program (24ZXZSSS00320).}% <-this % stops a space
+\thanks{Yulin He and Ran Gu are with NITFID, School of Statistics and Data Sciences, LPMC, KLMDASR and LEBPS, Nankai University, Tianjin 300071, China (e-mail: 1120240083@mail.nankai.edu.cn; rgu@nankai.edu.cn).}% <-this % stops a space
+\thanks{Manuscript received XXX; revised XXX.}}
+
+% The paper headers
+\markboth{IEEE Transactions on Knowledge and Data Engineering,~Vol.~X, No.~X, X~X}%
+{He and Gu: Optimal Rank Selection for NMF via $\ell_{2,0}$-Norm Regularization}
+
+\IEEEpubid{0000--0000/00\$00.00~\copyright~2021 IEEE}
+% Remember, if you use this you must call \IEEEpubidadjcol in the second
+% column for its text to clear the IEEEpubid mark.
+
+\maketitle
+
+\begin{abstract}
+—Determining the optimal factorization rank is a
+fundamental yet notoriously challenging problem in Nonnegative
+Matrix Factorization, conventionally relying on heuristic
+thresholds or computationally expensive cross-validation. We introduce column $\ell_{2,0}$-norm regularization on both factor matrices to promote rank reduction. Starting from an overestimated factorization dimension, a warm-started $\lambda$-path is employed to progressively eliminate redundant components and produce a data-driven rank estimate. For the resulting nonconvex and discontinuous optimization problem, we develop an inertial Proximal Alternating Linearized Minimization method, its scale-balanced variant, and a Proximal Active-Set Method based on P-stationarity. The scale-balancing strategy controls numerical imbalance between paired factor columns while preserving the reconstructed matrix. We establish conditions under which the proposed model recovers the underlying nonnegative rank and provide a Kurdyka--\L{}ojasiewicz-based convergence analysis showing that, under the stated algorithmic conditions, the entire sequences generated by the proposed methods converge to critical points. Numerical experiments on synthetic and benchmark datasets, together with comparisons against Singular Value Hard Thresholding and cross-validation, show that the proposed framework provides favorable rank-estimation accuracy and computational efficiency in the tested settings.
+\end{abstract}
+
+\begin{IEEEkeywords}
+non-negative matrix factorization, optimal rank selection, $\ell_{2,0}$-norm regularization, proximal active-set method, Kurdyka-\L{}ojasiewicz property, global convergence
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\IEEEPARstart{N}{on-negative} Matrix Factorization (NMF) has become an indispensable tool in data dimensionality reduction, feature extraction, and clustering analysis.
+Unlike traditional Principal Component Analysis (PCA) and Independent Component Analysis (ICA), NMF imposes non-negativity constraints on the factorized matrices, ensuring that the resulting representations possess a highly interpretable, ``parts-based'' structural property \cite{lee1999learning}.
+Consequently, NMF has been utilized across numerous fields, including hyperspectral unmixing \cite{WOS:000732781900001, WOS:000732810700001}, data clustering \cite{WOS:000601159400006,WOS:001426181100001,WOS:001135136100001,chen2009non,luong2020learning,lan2020label}, feature selection \cite{WOS:001425104900001,WOS:001621410100008,wang2021fast}, graph representation learning \cite{yuan2023multi,xue2022rank}, community detection \cite{ma2018community,ma2017evolutionary} and bioinformatics \cite{WOS:000776280200024,WOS:001260513300034,WOS:001402198800001}.
+
+Despite its powerful feature representation capabilities, NMF faces a persistent challenge: determining the appropriate decomposition rank ($r$).
+In standard NMF frameworks, the rank $r$ must be pre-specified as a hyperparameter \cite{wang2012nonnegative}.
+If $r$ is chosen to be excessively large, the model is prone to overfitting and capturing redundant noise;
+conversely, if $r$ is too small, the model fails to adequately capture the essential latent structure of the data.
+Determining the appropriate factorization rank remains a fundamental and challenging problem.
+While domain expert insight can sometimes provide \textit{a priori} estimates in specific applications \cite{gillis2020nonnegative}, purely data-driven analyses must rely on computational approaches.
+Traditional methods typically evaluate clustering robustness via consensus matrices \cite{brunet2004metagenes, kim2007sparse}, rely on heuristic residual ``elbow'' drops, or impose statistical information criteria \cite{cheung2015decomposing, squires2017rank}.
+However, these approaches can be ad hoc, subjective, or dependent on rigid prior statistical assumptions.
+To objectively measure a model's predictive power without such constraints, Cross-Validation (CV) methods \cite{sotiras2017patterns, muzzarelli2019rank} are widely regarded as the state-of-the-art.
+Unfortunately, CV-based frameworks suffer from high computational costs, as they require running the NMF optimization algorithm from scratch multiple times across a wide grid of candidate ranks.
+
+To alleviate the computational bottleneck of exhaustive search, continuous optimization methods for rank selection present significant advantages.
+Recent studies have explored the $\ell_{2,0}$-norm to induce column-wise sparsity more directly. For instance, Min et al.
+\cite{min2022structured} imposed the $\ell_{2,0}$-norm as a constraint on the basis matrix $U$ to enhance the structural sparsity of NMF.
+Furthermore, Tao et al. \cite{tao2022column} applied $\ell_{2,0}$-norm regularization to low-rank matrix recovery, demonstrating that the column $\ell_{2,0}$-regularized factorization model has a significant advantage in yielding solutions with lower error and exact rank within less computational time.
+Inspired by these advancements, we embed the $\ell_{2,0}$-norm directly into the continuous rank selection process and formulate the \textbf{$\ell_{2,0}$-Regularized NMF model}: 
+{\small
+\begin{multline}\label{eq:l20_regularized_nmf}
+\min_{\substack{U \in \mathbb{R}_+^{n \times r},\\ V \in \mathbb{R}_+^{m \times r}}} \Phi_{\lambda,\mu}(U,V) := \frac{1}{2}\|X-UV^\top\|_F^2 + \frac{\mu}{2}\left( \|U\|_F^2 + \|V\|_F^2 \right) \\+ \lambda\left( \|U\|_{2,0} + \|V\|_{2,0} \right),
+\end{multline}
+}
+where the $\ell_{2,0}$-norm precisely penalizes the number of non-zero columns, inducing column sparsity in matrices $U$ and $V$.
+The squared Frobenius norm terms are introduced with a small penalty parameter $\mu > 0$.
+While $\mu$ is sufficiently small so as not to interfere with the rank selection process, it plays a critical mathematical role by guaranteeing the boundedness of the iteration sequence and ensuring the existence of an optimal solution.
+
+Starting from an overestimated rank $r$, we gradually increase $\lambda$ so that redundant columns are progressively eliminated. At each value of $\lambda$, the solution obtained at the preceding path point is used as the initialization, yielding a warm-started continuation strategy. Unlike a discrete rank search, which repeatedly changes the dimensions of the factor matrices and requires either discarding learned components or adding randomly initialized ones, the proposed $\lambda$-path keeps the factor dimensions fixed and performs rank reduction within the optimization model. The resulting rank-path behavior and computational benefits are examined in \Cref{sec:lambda_path_analysis}.
+
+Despite these advantages, optimizing the highly non-convex and non-smooth $\ell_{2,0}$-regularized objective remains challenging. In particular, the inherent scaling ambiguity of NMF factors may cause numerical ill-conditioning and slow convergence. To address this issue, we incorporate an explicit \textbf{Scale Balancing Strategy} into the optimization process. Its empirical effect on reconstruction accuracy and rank identification is evaluated in \Cref{sec:scale_balancing_experiment}.
+
+Although scale normalization is widely used in NMF as an empirical technique for improving numerical stability, its effect on algorithmic convergence is rarely analyzed. This work provides a convergence analysis for NMF algorithms equipped with scale balancing, thereby connecting this practical heuristic with theoretical guarantees.
+
+The main contributions of this paper are summarized as follows:
+\begin{enumerate}
+\item \textbf{Theoretical Properties for Optimal Rank:} We prove that, under bounded noise conditions and with appropriate choices of $\lambda$ and a small $\mu$, any critical point of the proposed model that satisfies a specific energy boundedness condition exactly recovers the true non-negative rank of the data.
+
+\item \textbf{Efficient Algorithmic Design:} We develop two algorithms for the resulting non-convex and non-smooth problem: an inertial Proximal Alternating Linearized Minimization method (iPALM) with low per-iteration complexity, and a Proximal Active-Set Method (PASM) that further accelerates convergence.
+
+\item \textbf{Convergence Analysis of Scale Balancing:} We formally incorporate scale balancing, implemented through $\ell_2$ normalization, into the algorithmic updates. We show that this operation not only improves numerical stability and rank shrinkage in practice, but also preserves strict convergence.
+
+\item \textbf{Global Convergence Based on the KL Property:} We establish that the proposed objective satisfies the Kurdyka-\L{}ojasiewicz (KL) property, which allows us to prove the global convergence of the proposed algorithms and their scale-balanced variants to critical points.
+\end{enumerate}
+
+
+{\bf Notation:} $\mathbb{R}^{n\times m}$ denotes the vector space of all real $n\times m$ matrices, and $\mathbb{R}_+^{n\times m}$ denotes the set of non-negative real $n\times m$ matrices. The space is equipped with the trace inner product $\langle X,Y\rangle={\rm trace}(X^\top Y)$ and its induced Frobenius norm $\|X\|_F=\sqrt{\langle X,X\rangle}$. For a matrix $X$, $X^\top$ represents its transpose. We use $\sigma_i(X)$ to denote the $i$-th largest singular value of $X$, and $\sigma_{\min}(X)$ to denote its minimum non-zero singular value. The symbols $\|X\|_2$, $\|X\|_*$, and $\|X\|_{2,0}$ represent the spectral norm, the nuclear norm, and the column $\ell_{2,0}$-norm (number of non-zero columns) of matrix $X$, respectively. For a vector $x$, $\|x\|_2$ denotes its Euclidean $\ell_2$-norm. We use $X_i$ or $X_{:,i}$ to denote the $i$-th column of $X$, and $X_{i,:}$ to denote its $i$-th row. $J_{\!X}$ and $\overline{J}_{\!X}$ denote the index sets of the non-zero and zero columns in $X$, respectively. The symbol $\odot$ denotes the element-wise (Hadamard) product, and $[X]_+ = \max(X, 0)$ denotes element-wise non-negative truncation. Given a point $(\overline{U},\overline{V})\in\mathbb{R}^{n\times r}\times\mathbb{R}^{m\times r}$ and a constant $\delta>0$, let $\mathbb{B}_{\delta}(\overline{U},\overline{V}):=\{(U,V)\,|\,\|(U,V)-(\overline{U},\overline{V})\|_F\le\delta\}$. In the remainder of this paper, for a function $F(U,V)$, $\nabla_{\!U}F(U,V)$ and $\nabla_{\!V}F(U,V)$ denote the partial gradients of $F$ with respect to variables $U$ and $V$. Similarly, $\partial_1\Phi_{\lambda,\mu}(U',V')$ and $\partial_2\Phi_{\lambda,\mu}(U',V')$ denote the partial subdifferentials of $\Phi_{\lambda,\mu}$ at $(U',V')$ with respect to variables $U$ and $V$, respectively.
+
+
+
+\section{Preliminaries}\label{Preliminaries}
+
+We use standard notations from variational analysis. For an extended-real-valued function $h\!:\mathbb{R}^p\to[-\infty,+\infty]$, its regular, (limiting), and horizon subdifferentials, as well as its subderivative function, are denoted by $\widehat{\partial}h(x)$, $\partial h(x)$, $\partial^{\infty}h(x)$, and $dh(x)(\cdot)$, respectively, with detailed definitions available in \cite[Definition. 8.1, 8.3]{rockafellar1998variational}. A point $x \in \mathbb{R}^p$ satisfying $0\in\partial h(x)$ is a critical point ($x \in {\rm crit}\,h$).
+
+To handle non-negativity, we introduce the indicator function $\delta_{\mathbb{R}_+}(W)$, which equals $0$ if $W \geq 0$ element-wise, and $\infty$ otherwise. We define proper, lower semi-continuous penalty functions for $U$ and $V$ as $g_1(U) := \lambda\norm[2,0]{U} + \delta_{\mathbb{R}_+}(U)$ and $g_2(V) := \lambda\norm[2,0]{V} + \delta_{\mathbb{R}_+}(V)$.
+To encapsulate the smooth coupling terms of the objective, we define $F_\mu(U,V)$ as:
+\begin{equation}
+    F_{\mu}(U,V) := \frac{1}{2}\|X-UV^\top\|_F^2 + \frac{\mu}{2}\left( \|U\|_F^2 + \|V\|_F^2 \right).
+\end{equation}
+Consequently, the proposed model \cref{eq:l20_regularized_nmf} and its smooth auxiliary counterpart can be recast as unconstrained optimization problems:
+\begin{align}
+\min_{U, V} \Psi_{\lambda,\mu}(U,V) &:= F_{\mu}(U,V) + g_1(U) + g_2(V), \label{unconstrained_l20} \\
+\min_{U, V} \widetilde{F}_{\mu}(U,V) &:= F_{\mu}(U,V) + \delta_{\mathbb{R}_+}(U) + \delta_{\mathbb{R}_+}(V). 
+\label{unconstrained_group}
+\end{align}
+
+\noindent\textbf{Subdifferentials of the Objective.} 
+The subdifferentials of the column $\ell_{2,0}$-norm have been fully characterized in \cite[Lemma 2.3]{tao2022column}. Combining these results with standard variational calculus \cite{rockafellar1998variational}, we characterize the subdifferential of $\Psi_{\lambda,\mu}$ as follows.
+\begin{proposition}\label{prop:partial}
+The partial subdifferentials of $\Psi_{\lambda,\mu}(U,V)$ evaluated at $(\overline{U},\overline{V})$ are given by: 
+\begin{align*}
+\partial_U \Psi_{\lambda,\mu} &= \left\{ G \;\middle|\; 
+  \begin{aligned}
+    G_j \in {} & \left(\overline{U}\overline{V}^\top-X\right)\overline{V}_j + \mu \overline{U}_j \\
+    & + \partial \delta_{\mathbb{R}_+}(\overline{U}_j), \quad \forall j \in \Jcal{\overline{U}}
+  \end{aligned}
+\right\}, \\
+\partial_V \Psi_{\lambda,\mu} &= \left\{ H \;\middle|\; 
+  \begin{aligned}
+    H_j \in {} & \left(\overline{U}\overline{V}^\top-X\right)^\top \overline{U}_j + \mu \overline{V}_j \\
+    & + \partial \delta_{\mathbb{R}_+}(\overline{V}_j), \quad \forall j \in \Jcal{\overline{V}}
+  \end{aligned}
+\right\},
+\end{align*}
+
+where $\Jcal{\overline{U}}$ and $\Jcal{\overline{V}}$ denote the index sets of the non-zero columns for $\overline{U}$ and $\overline{V}$.
+\end{proposition}
+
+\noindent\textbf{Kurdyka-\L{}ojasiewicz (KL) Property.} 
+A proper lower semi-continuous function $f$ satisfies the KL property at $\bar{x} \in \dom \partial f$ if there exists a neighborhood $U$ of $\bar{x}$ and a concave desingularizing function $\varphi$ such that the KL inequality $\varphi'(f(x) - f(\bar{x})) \dist(0, \partial f(x)) \ge 1$ holds \cite{bolte2014proximal}. Since the $\ell_0$-norm, the $\ell_2$-norm, and the indicator function $\delta_{\mathbb{R}_+}$ are semialgebraic, the objective $\Psi_{\lambda,\mu}$ inherently possesses semialgebraic properties, making it a KL function \cite[Appendix]{bolte2014proximal}. 
+
+
+
+\noindent\textbf{Nonnegative Rank and Nuclear Norm.} 
+The nonnegative rank $\rank_+(A)$ is the smallest integer $r$ such that a nonnegative matrix $A$ can be factored as $A = UV$ with $U, V \geq 0$, satisfying $\rank(A) \leq \rank_+(A) \leq \min(n, m)$. We utilize the nonnegative nuclear norm $\nu_+(A)$ \cite[Theorem 1, Theorem 4]{fawzi2015lower}, which bounds the nonnegative rank via $\rank_+(A) \geq (\nu_+(A)/\|A\|_F)^2$, and has the variational form $\nu_+(A) = \min\{ \frac12\sum_{i} (\|u_i\|_2^2 +\|v_i\|_2^2) : A = \sum_{i} u_i v_i^\top, u_i, v_i \geq 0 \}$.
+
+\begin{theorem}\label{thm:nmf_norm_bound}
+For nonnegative matrices $X = UV^T$, if $\|U_{:,k}\|_2 = \|V_{:,k}\|_2$ for all $k = 1, \dots, r$, then: 
+\begin{displaymath}
+\norm[*]{X} \le \nu_+(X)\le\frac{1}{2}(\|U\|_F^2 + \|V\|_F^2) \le \sqrt{r}\|X\|_F.     
+\end{displaymath}
+\end{theorem}
+The detailed proof is provided in the Supplementary Material (Appendix A, available online).
+
+\section{Theoretical Properties for Optimal Rank Selection}
+
+While utilizing $\ell_{2,0}$-norm regularization for optimal rank determination is elegant \cite{tao2022column}, extending it to Nonnegative Matrix Factorization (NMF) introduces profound theoretical challenges due to the intrinsic geometry of the non-negative orthant $\mathbb{R}_+$ and the NP-hard nature of the non-negative rank ($\mathrm{rank}_+$) % 
+. In this section, we rigorously prove that with an appropriately calibrated $\lambda$ and a vanishingly small $\mu$, our regularized formulation exactly recovers the true non-negative rank % 
+. We first delineate the structural equivalence between our non-smooth model $\Psi_{\lambda,\mu}$ and the smooth group-sparse model $\widetilde{F}_{\mu}$ % 
+.
+
+\begin{proposition}\label{prop:crit}
+For any $\lambda > 0$ and $\mu > 0$, the critical point sets of $\Psi_{\lambda,\mu}$ and $\widetilde{F}_{\mu}$ are identical, i.e., $\mathrm{crit}\Psi_{\lambda,\mu} = \mathrm{crit}\widetilde{F}_{\mu}$. Furthermore, if $(\overline{U}^*,\overline{V}^*)$ is a global minimizer of $\Psi_{\lambda,\mu}$ satisfying the condition $\frac{2\lambda}{\mu} \ge \sqrt{\mathrm{rank}_+(\overline{U}^*(\overline{V}^*)^\top)}\norm[F]{\overline{U}^*(\overline{V}^*)^\top}$, it necessarily holds that:
+\begin{displaymath}
+\mathrm{rank}_+(\overline{U}^*(\overline{V}^*)^\top) = \norm[2,0]{\overline{U}^*} = \norm[2,0]{\overline{V}^*}.
+\end{displaymath}
+\end{proposition}
+
+The detailed proof of Proposition \ref{prop:crit} is deferred to Appendix B, available online. Although incorporating the squared Frobenius penalty reduces scaling ambiguities, it inherently introduces a residual bias % 
+. The following proposition bounds this discrepancy from below to illustrate the influence of the perturbation parameter $\mu$ % 
+.
+
+\begin{proposition}\label{prop:lower bound}
+Suppose the observed matrix is $X = X^* + N$, where $X^*$ represents the true signal and $N$ represents additive noise. For any non-zero critical point $(\overline{U}, \overline{V}) \in \mathrm{crit}\widetilde{F}_\mu$, the reconstruction error satisfies the lower bound:
+\begin{displaymath}
+\norm[F]{\overline{U}\overline{V}^\top - X^*} \ge \max(0, \mu - \norm[F]{N}).
+\end{displaymath}
+\end{proposition}
+Please refer to Appendix B for the proof, available online. Per Proposition \ref{prop:lower bound}, relying solely on the smooth objective $\widetilde{F}_\mu$ with a large $\mu$ irreparably amplifies the reconstruction error, creating a structural bottleneck. Conversely, our non-smooth model $\Psi_{\lambda,\mu}$ evades this limitation because $\mu$ can be driven arbitrarily close to zero, thereby guaranteeing exact rank recovery.
+
+\begin{proposition}[Exact Recovery for Optimal Rank Selection]\label{prop:exact_recovery}
+Let $X^*$ be the true underlying non-negative matrix, observed as $X = X^* + N$. Assume the non-negative rank of $X^*$ coincides with its algebraic rank, i.e., $\mathrm{rank}_+(X^*) = \mathrm{rank}(X^*) := r^*$, and the magnitude of the noise is bounded by $\norm[F]{N} \le \frac{\sigma_{r^*}(X^*)}{5}$. For any regularization parameter $\lambda$ satisfying
+\begin{displaymath}
+\lambda \in \left[ \frac{1}{2} \norm[F]{N}^2, \frac{1}{32}\left( \sigma_{r^*}(X^*) - \norm[F]{N} \right)^2 \right],
+\end{displaymath}
+and a sufficiently small $\mu > 0$, any critical point $(\overline{U},\overline{V})$ of the model $\Psi_{\lambda,\mu}$ that satisfies the energy boundedness condition 
+\begin{displaymath}
+\Psi_{\lambda,\mu}(\overline{U},\overline{V}) \le \frac{1}{2} \norm[F]{N}^2 + \mu \sqrt{r^*}\norm[F]{X^*} + 2\lambda r^*,
+\end{displaymath}
+exactly recovers the true rank, yielding $\mathrm{rank}_+(\overline{U}\overline{V}^\top) = r^*$.
+\end{proposition}
+\begin{remark}
+The condition $\mathrm{rank}_+(X^*) = \mathrm{rank}(X^*)$ is a standard assumption in the identifiability of exact NMF. As noted in \cite[Chapter 4.2]{gillis2020nonnegative}, this equality naturally holds in most practical data analysis applications, making it a well-justified premise for our exact recovery guarantees.
+\end{remark}
+
+Finally, we characterize the topological correspondence between the local minimizers of the proposed non-smooth model $\Psi_{\lambda,\mu}$ and those of the smooth auxiliary model $\widetilde{F}_\mu$ % 
+.
+
+\begin{proposition}\label{prop:local-minimizer}
+Let $\lambda>0$ and $\mu>0$. If $(\overline{U},\overline{V})$ is a (strong) local minimizer of $\widetilde{F}_\mu$, then it concurrently serves as a (strong) local minimizer of $\Psi_{\lambda,\mu}$. Conversely, if $(\overline{U},\overline{V})$ is a non-zero (strong) local minimizer of $\Psi_{\lambda,\mu}$ with active support $J = \mathcal{J}(\overline{U})$, then the truncated submatrix pair $(\overline{U}_J,\overline{V}_J)$ is intrinsically a (strong) local minimizer of $\widetilde{F}_\mu$ restricted to the lower-dimensional space $\mathbb{R}^{n\times|J|}\times\mathbb{R}^{m\times|J|}$.
+\end{proposition}
+
+The proof of Proposition \ref{prop:local-minimizer} closely parallels that of \cite[Proposition 2.7]{tao2022column} and is detailed in Appendix B, available online.
+
+
+\section{iPALM Method for the \texorpdfstring{$\ell_{2,0}$}{L2,0}-Regularized NMF Model}\label{sec:iPALM}
+
+\subsection{Standard iPALM Algorithm and Convergence Analysis}\label{subsec:standard_ipalm}
+Fix any $(U,V)\in\mathbb{R}^{n\times r}\times\mathbb{R}^{m\times r}$. The block-gradients of $F_{\mu}$ and their respective Lipschitz constants are given by:
+{\small
+\begin{align*}
+    \nabla_U F_{\mu}(U,V) &= (UV^\top - X)V + \mu U, \quad \tau_{\!V}\!:= \norm[2]{V^\top V} + \mu, \\
+    \nabla_V F_{\mu}(U,V) &= (VU^\top - X^\top)U + \mu V, \quad \tau_{\!U}\!:= \norm[2]{U^\top U} + \mu.
+\end{align*}
+}
+By the descent lemma, we can majorize the smooth part $F_\mu$ and apply an inertial extrapolation step to accelerate the alternating minimization. This leads to the proposed iPALM method detailed in Algorithm \ref{alg:iPALM}.
+
+\begin{algorithm}[!t]
+ \caption{\label{alg:iPALM}{\bf iPALM Method for solving \cref{eq:l20_regularized_nmf}}}
+ \textbf{Initialization:} 
+ Choose $(U^0,V^0) \ge 0$. Set $(U^{-1},V^{-1}) := (U^0,V^0)$. Choose bounds $\bar{\beta} \in [0,1)$, initial $\beta_0 \in [0, \bar{\beta}]$, and $0 < \alpha_1 \le \alpha_2$. Set $k:=0$.\\
+\textbf{while} stopping conditions are not satisfied \textbf{do}
+ \begin{itemize}[leftmargin=*, nosep]
+  \item[\bf 1.] \textbf{Update $U$:} Let $\tau_{\!V^k} = \norm[2]{(V^k)^\top V^k} + \mu$, select $\gamma_{1,k}\in\tau_{\!V^{k}}+{[\alpha_1,\alpha_2]}$. \\
+                Compute extrapolated $\widetilde{U}^k := U^k+\beta_k(U^k-U^{k-1})$ and update:
+                \begin{multline}\label{Uk-subprob}
+                 U^{k+1} \in \mathop{\arg\min}_{U\in\mathbb{R}^{n\times r}} \Big\{\langle\nabla_U F_{\mu}(\widetilde{U}^k,V^k), U\rangle \\+ \frac{\gamma_{1,k}}{2}\norm[F]{U\!-\!\widetilde{U}^k}^2 + g_1(U)\Big\}.
+                \end{multline}
+
+  \item[\bf 2.] \textbf{Update $V$:} Let $\tau_{\!U^{k+1}} = \norm[2]{(U^{k+1})^\top U^{k+1}} + \mu$, select $\gamma_{2,k}\in\tau_{\!U^{k+1}}+{[\alpha_1,\alpha_2]}$. \\
+                Compute extrapolated $\widetilde{V}^k := V^k+\beta_k(V^k-V^{k-1})$ and update:
+                \begin{multline}\label{Vk-subprob}
+                 V^{k+1} \in \mathop{\arg\min}_{\!V\in\mathbb{R}^{m\times r}} \Big\{\langle\nabla_V F_{\mu}(U^{k+1},\widetilde{V}^k), V\rangle \\+ \frac{\gamma_{2,k}}{2}\norm[F]{V\!-\!\widetilde{V}^k}^2 + g_2(V)\Big\}.
+                \end{multline}
+
+  \item[\bf 3.] Choose inertial parameter $\beta_{k+1} \in [0, \bar{\beta}]$. Let $k\leftarrow k+1$.
+ \end{itemize}
+ \textbf{end while}
+\end{algorithm}
+\begin{remark}\label{remark1-iPALM}
+ The subproblems \eqref{Uk-subprob} and \eqref{Vk-subprob} admit efficient closed-form solutions by combining an element-wise non-negativity truncation with a column-wise hard thresholding for the $\ell_{2,0}$-norm. Let $P^k = \widetilde{U}^k - \frac{1}{\gamma_{1,k}}\nabla_U F_{\mu}(\widetilde{U}^k,V^k)$ and $Q^k = \widetilde{V}^k - \frac{1}{\gamma_{2,k}}\nabla_V F_{\mu}(U^{k+1},\widetilde{V}^k)$ be the gradient descent updates at the extrapolated points. Denoting the element-wise maximums as $\hat{P}^k = \max\{P^k, 0\}$ and $\hat{Q}^k = \max\{Q^k, 0\}$, the $i$-th columns ($i=1,\ldots,r$) of the updates are explicitly given by:
+ \begin{align*}
+    U_i^{k+1} &= \begin{cases} 
+      \hat{P}_i^k, & \text{if } \norm[2]{\hat{P}_i^k} > \sqrt{\frac{2\lambda}{\gamma_{1,k}}}, \\ 
+      0, & \text{otherwise},
+    \end{cases} \\
+    V_i^{k+1} &= \begin{cases} 
+      \hat{Q}_i^k, & \text{if } \norm[2]{\hat{Q}_i^k} > \sqrt{\frac{2\lambda}{\gamma_{2,k}}}, \\ 
+      0, & \text{otherwise}.
+    \end{cases}
+ \end{align*}
+ This decoupled, closed-form solution ensures that the subproblems can be solved in linear time, maintaining the computational efficiency of the algorithm.
+\end{remark}
+
+To establish the global convergence of Algorithm \ref{alg:iPALM} under the Kurdyka-{\L}ojasiewicz (KL) framework, we first introduce several auxiliary parameters. For any iteration $k \in \mathbb{N}$, we define:
+\begin{equation}\label{eq:alpha_defs}
+    \alpha_{1,k} := \gamma_{1,k} - \tau_{V^{k}} \quad \text{and} \quad \alpha_{2,k} := \gamma_{2,k} - \tau_{U^{k+1}}.
+\end{equation}
+
+Central to our convergence analysis is the construction of a surrogate potential function. For suitably chosen constants $\rho_1, \rho_2 \in \left(0, \frac{\alpha_1}{2\alpha_2}\right)$, the potential function $\Xi$ is formulated as follows:
+{\small
+\begin{equation}\label{eq:potential_function}
+    \Xi(U,V,U',V') := \Psi(U,V) + \frac{\rho_1\alpha_2}{2}\|U-U'\|_F^2 + \frac{\rho_2\alpha_2}{2}\|V-V'\|_F^2.
+\end{equation}
+}
+The subsequent proposition and its associated proof framework draw heavily upon the work of \cite{tao2022column} and \cite{pock2016inertial}. For completeness, the detailed proof is provided in Appendix C, available online.
+
+\begin{proposition}\label{prop:KL_properties-iPALM}
+Let $\{(U^k,V^k)\}_{k\in\mathbb{N}}$ be the sequence generated by Algorithm \ref{alg:iPALM}, and let $\tau := \sup_{k\in\mathbb{N}}\max(\tau_{V^k},\tau_{U^{k+1}}) < \infty$. Assume that the inertial parameters $\beta_k$ are chosen such that $\beta_k \in [0, \hat{\beta}]$, where the uniform upper bound $\hat{\beta}$ satisfies:
+{\small
+\begin{equation*}
+    0 \le \hat{\beta} < \min\left(\sqrt{\frac{\rho_1(1-\rho_1)\alpha_2}{(1-\rho_1)\tau+\alpha_2}}, \sqrt{\frac{\rho_2(1-\rho_2)\alpha_2}{(1-\rho_2)\tau+\alpha_2}}\right).
+\end{equation*}
+}
+Then, the following statements hold:
+\begin{itemize}
+    \item [(i)] \textbf{Sufficient Decrease:} The sequence of potential function values strictly decreases. Specifically, defining the non-negative coefficients
+    {\small
+    \begin{align*}
+        \nu_{1,k} &:= \frac{(\alpha_{1,k}-\rho_1\alpha_2)(\rho_1\alpha_2-\tau_{V^{k}}\beta_k^2)-\alpha_{1,k}^2\beta_k^2}{2(\alpha_{1,k}-\rho_1\alpha_2)}, \\
+        \nu_{2,k} &:= \frac{(\alpha_{2,k}-\rho_2\alpha_2)(\rho_2\alpha_2-\tau_{U^{k+1}}\beta_k^2)-\alpha_{2,k}^2\beta_k^2}{2(\alpha_{2,k}-\rho_2\alpha_2)},
+    \end{align*}
+    }
+    the following inequality is satisfied for each $k \in \mathbb{N}$:
+\begin{equation}\label{eq:sufficient_decrease}
+\begin{multlined}
+        \Xi(U^{k+1},V^{k+1},U^k,V^k) - \Xi(U^k,V^k,U^{k-1},V^{k-1}) \\
+        \le -\nu_{1,k}\|U^{k}-U^{k-1}\|_F^2 - \nu_{2,k}\|V^k-V^{k-1}\|_F^2.
+    \end{multlined}    
+\end{equation}
+    
+
+    \item [(ii)] \textbf{Boundedness and Accumulation:} The generated sequence $\{(U^k,V^k)\}_{k\in\mathbb{N}}$ is uniformly bounded. Consequently, its set of accumulation points, denoted by $\Upsilon$, is nonempty and compact. Furthermore, the sequence $\{\Xi(U^{k},V^{k},U^{k-1},V^{k-1})\}_{k\in\mathbb{N}}$ monotonically converges to a finite limit $\varpi^*$, with $\Xi \equiv \varpi^*$ on the entire set $\Upsilon$.
+
+    \item [(iii)] \textbf{Subgradient Bound:} There exist positive constants $c_1$ and $c_2$ bounding the subgradient such that for each $k \in \mathbb{N}$:
+    \begin{multline}\label{eq:subgradient_bound}
+        {\rm dist}\big(0,\partial\Xi_{\lambda,\mu}(U^{k+1},V^{k+1},U^k,V^k)\big)\\
+        \begin{aligned}
+            &\leq c_1\big(\|U^{k+1}-U^{k}\|_F + \|U^k-U^{k-1}\|_F\big) \\
+        &\quad + c_2\big(\|V^{k+1}-V^{k}\|_F + \|V^k-V^{k-1}\|_F\big). 
+        \end{aligned}
+    \end{multline}
+    Here, the constants are given by $c_1 := \tau+\overline{\gamma}+2\rho_1\alpha_2$ and $c_2 := c_f+2\tau+\overline{\gamma}+2\rho_2\alpha_2$, where we denote $c_f := \sup_{k\in\mathbb{N}}\{\|U^k(V^k)^{\top}-X\|\}$.
+\end{itemize}
+\end{proposition}
+
+To tailor the analysis to our algorithms, we adapt the framework of \cite[Theorem 1]{bolte2014proximal} and\cite[Theorem 3.1]{liu_refined_2019} by introducing an intermediate residual $\mathcal{R}^k$, leading to the following unified convergence result (see Appendix C for the proof, available online).
+
+\begin{theorem}[Unified Global Convergence]\label{thm:unified_global_convergence}
+Let $\{X^k\}$ be a bounded sequence. If there exist constants $a, b, c > 0$ such that the sequence satisfies: 
+(i) $\psi(X^k) - \psi(X^{k+1}) \ge a (\mathcal{R}^k)^2$; 
+(ii) $\|W^{k+1}\|_F \le b (\mathcal{R}^k + \mathcal{R}^{k+1})$ for $W^{k+1} \in \partial \psi(X^{k+1})$; and 
+(iii) $\|\Delta Z^k\|_F \le c \mathcal{R}^k$, 
+and $\psi$ satisfies the KL property at an accumulation point, then $\{Z^k\}$ has finite length and converges globally to a unique critical point.
+\end{theorem}
+By invoking Theorem~\ref{thm:unified_global_convergence} with $Z^k = (U^k,V^k)$, $X^k = (Z^k, Z^{k-1})$, $\psi(X^k) = \Xi(U^{k},V^{k},U^{k-1},V^{k-1})$, $\Delta Z^k = Z^k - Z^{k-1}$ and $\mathcal{R}^k = \|U^k-U^{k-1}\|_F + \|V^k-V^{k-1}\|_F$, the global convergence of \cref{alg:iPALM} to a critical point $Z^*$ is immediately established.
+
+\subsection{Scale-Balanced iPALM: Motivation and Algorithm Design}\label{subsec:scale_balanced_ipalm}
+To establish a profound motivation for our proposed algorithmic framework, it is crucial to analyze the intrinsic numerical behavior of the primary data fidelity term $\frac{1}{2}\|X-UV^T\|_F^2$. As formally demonstrated in classical non-negative matrix factorization (NMF) paradigms \cite{gillis2020nonnegative}, the reconstruction error exhibits an inherent scale-invariance with respect to the rank-one factors. Specifically, for any positive diagonal scaling matrix $\Lambda = \text{diag}(\alpha_1, \dots, \alpha_r)$ with $\alpha_k > 0$, replacing $U$ with $U\Lambda$ and $V$ with $V\Lambda^{-1}$ leaves the matrix product $UV^T$ completely unaltered. However, first-order optimization schemes—such as proximal gradient methods and alternating linearized algorithms—are notoriously sensitive to the spectral properties induced by such scaling.
+
+In an alternating update framework, when solving the subproblem with respect to $V$ while keeping $U$ fixed, the local curvature and the corresponding Lipschitz constant of the gradient are directly dictated by the eigenvalues of the matrix $U^TU$. Symmetrically, the conditioning of the subproblem for updating $U$ depends heavily on $V^TV$. If the columns of $U$ or $V$ suffer from severe scale imbalance—meaning certain columns possess disproportionately larger $\ell_2$-norms than others—the proxy matrices $U^TU$ and $V^TV$ become highly ill-conditioned. This spectral distortion forces the gradient steps to become heavily mismatched, resulting in severely sluggish convergence or numerical stagnation, even when the overall reconstruction error appears theoretically stable.
+
+To eliminate this numerical vulnerability embedded within the data fidelity term, we introduce an explicit scale balancing ($L_2$ normalization) step into the iteration sequence. By strictly enforcing $\|U_{:,k}\|_2 = \|V_{:,k}\|_2$ for each $k = 1, \dots, r$, we dynamically rectify the ill-posed scaling of the rank-one components. This operation substantially improves the conditioning of the underlying subproblems without altering the reconstruction fidelity or manipulating the support structure governed by the $\ell_{2,0}$-norm. Incorporating this crucial stabilization mechanism, we present our novel scale-balanced algorithm, as detailed in Algorithm \ref{alg:iPALM_scale}.
+\begin{algorithm}[!t]
+ \caption{\label{alg:iPALM_scale}{\bf Scale-Balanced iPALM Method for solving \cref{eq:l20_regularized_nmf}}}
+ \textbf{Initialization:} Same as Algorithm \ref{alg:iPALM}.\\
+\textbf{while} stopping conditions are not satisfied \textbf{do}
+ \begin{itemize}[leftmargin=*, nosep]
+  \item[\bf 1.] \textbf{Extrapolate \& Update:} Compute intermediate variables $\hat{U}^{k+1}$ and $\hat{V}^{k+1}$ by executing Steps 1 and 2 of Algorithm \ref{alg:iPALM} respectively.
+  
+  \item[\bf 2.] \textbf{Scale Balancing:} For each column $i = 1, \dots, r$:
+                \begin{itemize}[leftmargin=1.5em, nosep]
+                    \item \textbf{if} $\|\hat{U}_i^{k+1}\|_2 \|\hat{V}_i^{k+1}\|_2 = 0$, set $U_i^{k+1} = \mathbf{0}$ and $V_i^{k+1} = \mathbf{0}$;
+                    \item \textbf{otherwise}, compute $S^k_{ii} = \sqrt{\|\hat{V}_i^{k+1}\|_2 / \|\hat{U}_i^{k+1}\|_2}$ and update:
+                    \begin{equation*}
+                        U_i^{k+1} \leftarrow \hat{U}_i^{k+1}S^k_{ii}, \quad V_i^{k+1} \leftarrow \hat{V}_i^{k+1}(S^k_{ii})^{-1}.
+                    \end{equation*}
+                \end{itemize}
+
+  \item[\bf 3.] Choose inertial parameter $\beta_{k+1} \in [0, \bar{\beta}]$. Let $k\leftarrow k+1$.
+ \end{itemize}
+ \textbf{end while}
+\end{algorithm}
+\begin{remark}\label{remark2-scale}
+
+{\bf(a) Scaling Optimality:} By the AM-GM inequality, the structural penalty $\norm[F]{U}^2 + \norm[F]{V}^2$ is globally minimized when $\norm[2]{U_i} = \norm[2]{V_i}, \forall i$. The scaling matrix $S^k$ strictly enforces this equilibrium without altering the data fidelity product $UV^\top$ or the $\ell_{2,0}$ sparsity.
+ 
+ {\bf(b) Inertial Consistency:} Retrospectively scaling historical variables $(U^k, V^k)$ would inherently disrupt their already-achieved equilibrium and artificially distort the momentum trajectory. Applying $S^k$ exclusively to current variables preserves rigorous extrapolation dynamics for convergence analysis.
+
+ {\bf(c)} {\bf Strict Co-Sparsity.} When either $\hat{U}_i^{k+1}$ or $\hat{V}_i^{k+1}$ is a zero vector, the rank-1 component $\hat{U}_i^{k+1} (\hat{V}_i^{k+1})^\top$ inherently evaluates to zero. Setting both columns to zero explicitly prevents division by zero in the scaling step and eliminates redundant Frobenius penalties without altering the data fidelity term.
+\end{remark}
+
+\subsection{Theoretical Properties and Global Convergence of Scale-Balanced iPALM}\label{subsec:convergence_scale_balanced}
+
+Before establishing the global convergence under the Kurdyka-{\L}ojasiewicz (KL) framework, we explicitly analyze the mathematical properties of the Scale Balancing step introduced in Algorithm \ref{alg:iPALM_scale}. The following lemma provides an analytical bound on the physical displacement caused by the scaling step on a single column pair, rigorously covering the singular cases where the variables may be truncated to zero.
+
+\begin{lemma}[Column-wise Bounded Jump of Scale Balancing]\label{lemma:column_jump}
+Let $x \in \mathbb{R}^n$ and $y \in \mathbb{R}^m$ be any paired column vectors satisfying the balanced scale condition $\|x\|_2 = \|y\|_2 = \rho$. Suppose these vectors undergo a gradient update to intermediate states $\hat{x} = x + \Delta x$ and $\hat{y} = y + \Delta y$. Let $x^+$ and $y^+$ be the scale-balanced output vectors obtained according to Step 2 and Remark \ref{remark2-scale}(c) of Algorithm \ref{alg:iPALM_scale}. The total displacement is strictly bounded by:
+\begin{displaymath}
+    \|x^+ - \hat{x}\|_2 + \|y^+ - \hat{y}\|_2 \le \|\Delta x\|_2 + \|\Delta y\|_2.
+\end{displaymath}
+\end{lemma}
+
+\begin{proof}
+We prove this by considering two distinct cases based on the norms of the intermediate variables.
+
+\noindent\textbf{Case 1: $\|\hat{x}\|_2 > 0$ and $\|\hat{y}\|_2 > 0$.} \\
+The scaling factor is $s = \sqrt{\|\hat{y}\|_2 / \|\hat{x}\|_2}$. By the reverse triangle inequality, $\rho - \|\Delta x\|_2 \le \|\hat{x}\|_2 \le \rho + \|\Delta x\|_2$, and similarly for $\hat{y}$. Subtracting the lower bound of $\|\hat{x}\|_2$ from the upper bound of $\|\hat{y}\|_2$ (and vice versa) eliminates $\rho$, yielding:
+\begin{equation}\label{eq-norm-diff}
+    \big|\|\hat{y}\|_2 - \|\hat{x}\|_2\big| \le \|\Delta x\|_2 + \|\Delta y\|_2.
+\end{equation}
+The displacement of $x$ is given by $\|x^+ - \hat{x}\|_2 = \|\hat{x}s - \hat{x}\|_2 = \big|\sqrt{\|\hat{y}\|_2} - \sqrt{\|\hat{x}\|_2}\big|\sqrt{\|\hat{x}\|_2}$. Multiplying the numerator and denominator by $(\sqrt{\|\hat{y}\|_2} + \sqrt{\|\hat{x}\|_2})$ reformulates this as $\frac{\sqrt{\|\hat{x}\|_2}}{\sqrt{\|\hat{y}\|_2} + \sqrt{\|\hat{x}\|_2}} \big|\|\hat{y}\|_2 - \|\hat{x}\|_2\big|$. By perfect symmetry, computing $\|y^+ - \hat{y}\|_2$ and summing the two respective displacements yields exactly $1 \cdot \big|\|\hat{y}\|_2 - \|\hat{x}\|_2\big|$. Combined with \cref{eq-norm-diff}, the lemma holds.
+
+\noindent\textbf{Case 2: Singularity occurs ($\|\hat{x}\|_2 = 0$ or $\|\hat{y}\|_2 = 0$).} \\
+Assume without loss of generality that $\|\hat{x}\|_2 = 0$. By the strict co-sparsity rule (Remark \ref{remark2-scale}c), we set $x^+ = y^+ = \mathbf{0}$. The total displacement is $\|\hat{y}\|_2$. Since $0 = \|x + \Delta x\|_2 \ge \rho - \|\Delta x\|_2$, we have $\rho \le \|\Delta x\|_2$. Consequently, $\|\hat{y}\|_2 \le \rho + \|\Delta y\|_2 \le \|\Delta x\|_2 + \|\Delta y\|_2$, completing the proof.
+\end{proof}
+
+With the column-wise properties established, we generalize these bounds to the entire matrix structure. The following lemma consolidates the structural deviations introduced by the normalization step into two forms: squared and non-squared Frobenius norms.
+
+\begin{lemma}[Matrix-wise Displacement Bounds]\label{lemma:matrix_jump}
+Assuming the matrices from the previous iteration are well-balanced ($\|U_{:,i}^k\|_2 = \|V_{:,i}^k\|_2$ for $i = 1, \dots, r$), the total displacement caused by the scaling step across the entire matrices is bounded by:
+\begin{align}
+ \begin{multlined}
+   \|U^{k+1} - \hat{U}^{k+1}\|_F^2 + \|V^{k+1} - \hat{V}^{k+1}\|_F^2 \\\le 2 \left( \|\hat{U}^{k+1} - U^k\|_F^2 + \|\hat{V}^{k+1} - V^k\|_F^2 \right), \label{eq:matrix_jump_sq}  
+\end{multlined} \\
+\begin{multlined}
+     \|U^{k+1} - \hat{U}^{k+1}\|_F + \|V^{k+1} - \hat{V}^{k+1}\|_F \\\le \sqrt{2} \left( \|\hat{U}^{k+1} - U^k\|_F + \|\hat{V}^{k+1} - V^k\|_F \right). \label{eq:matrix_jump_l1}
+\end{multlined}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Let $J_{u,i} = \|U_{:,i}^{k+1} - \hat{U}_{:,i}^{k+1}\|_2$ and $\Delta_{u,i} = \|\hat{U}_{:,i}^{k+1} - U_{:,i}^k\|_2$, with analogous definitions for $J_{v,i}$ and $\Delta_{v,i}$. From Lemma \ref{lemma:column_jump}, we have $J_{u,i} + J_{v,i} \le \Delta_{u,i} + \Delta_{v,i}$ for all $i$. \\
+To prove \eqref{eq:matrix_jump_sq}, we apply the fundamental inequality $a^2 + b^2 \le (a+b)^2 \le 2(a^2 + b^2)$ to obtain $J_{u,i}^2 + J_{v,i}^2 \le 2(\Delta_{u,i}^2 + \Delta_{v,i}^2)$. Summing this over all columns $i = 1, \dots, r$ directly yields \eqref{eq:matrix_jump_sq}. \\
+To prove \eqref{eq:matrix_jump_l1}, let $\mathbf{J}, \mathbf{K}, \mathbf{X}, \mathbf{Y} \in \mathbb{R}^r_{\ge 0}$ be the vectors composed of $J_{u,i}, J_{v,i}, \Delta_{u,i}$, and $\Delta_{v,i}$, respectively. The column-wise bound implies $\mathbf{J} + \mathbf{K} \le \mathbf{X} + \mathbf{Y}$ element-wise. Utilizing the inequality $\|\mathbf{J}\|_2 + \|\mathbf{K}\|_2 \le \sqrt{2}\|\mathbf{J} + \mathbf{K}\|_2$ alongside the Minkowski inequality, we obtain:
+\begin{displaymath}
+    \|\mathbf{J}\|_2 + \|\mathbf{K}\|_2 \le \sqrt{2} \|\mathbf{X} + \mathbf{Y}\|_2 \le \sqrt{2} (\|\mathbf{X}\|_2 + \|\mathbf{Y}\|_2),
+\end{displaymath}
+which maps precisely to the matrix Frobenius norms in \eqref{eq:matrix_jump_l1}. Note that the constant $\sqrt{2}$ is tight and completely independent of the matrix rank $r$.
+\end{proof}
+
+By combining \Cref{lemma:matrix_jump} and \Cref{prop:KL_properties-iPALM}, we establish \Cref{prop:iPALM_scale}, with the detailed proof deferred to Appendix C, available online.
+\begin{proposition}\label{prop:iPALM_scale}
+Let $\{(U^k,V^k)\}_{k\in\mathbb{N}}$ be the sequence generated by Algorithm \ref{alg:iPALM_scale}, and let $\tau := \sup_{k\in\mathbb{N}}\max(\tau_{V^k},\tau_{\hat{U}^{k+1}}) < \infty$. For brevity, setting $\rho=\rho_1=\rho_2\in(0,\frac{\alpha_1}{6\alpha_2})$, assume that the inertial parameters $\beta_k$ are chosen such that $\beta_k \in [0, \widetilde{\beta}]$, where the uniform upper bound $\widetilde{\beta}$ satisfies:
+\begin{equation*}
+    0 \le \widetilde{\beta} < \sqrt{\frac{\rho(1-\rho)\alpha_2}{(1-\rho)\tau+\alpha_2}}.
+\end{equation*}
+Then, the following statements hold:
+\begin{itemize}
+    \item [(i)] \textbf{Sufficient Decrease:} The sequence of potential function values strictly decreases. Specifically, defining the non-negative coefficients
+    {\small
+    \begin{align*}
+        \nu_{1,k} &:= \frac{(\alpha_{1,k}-3\rho\alpha_2)(3\rho\alpha_2-\tau_{V^{k}}\beta_k^2)-\alpha_{1,k}^2\beta_k^2}{2(\alpha_{1,k}-3\rho\alpha_2)}, \\
+        \nu_{2,k} &:= \frac{(\alpha_{2,k}-3\rho\alpha_2)(3\rho\alpha_2-\tau_{U^{k+1}}\beta_k^2)-\alpha_{2,k}^2\beta_k^2}{2(\alpha_{2,k}-3\rho\alpha_2)},
+    \end{align*}
+    }
+    the following inequality is satisfied for each $k\in\mathbb{N}$:
+    \begin{multline}\label{eq:pro3-diff}
+        \Xi(U^{k+1},V^{k+1},U^k,V^k) - \Xi(U^k,V^k,U^{k-1},V^{k-1})  \\
+        \le -\nu_{1,k}\|U^{k}-U^{k-1}\|_F^2 - \nu_{2,k}\|V^k-V^{k-1}\|_F^2.
+    \end{multline}
+
+    \item [(ii)] \textbf{Boundedness and Accumulation:} The generated sequence $\{(U^k,V^k)\}_{k\in\mathbb{N}}$ is bounded. Consequently, the set of accumulation points of the sequence $\{(U^{k},V^{k},U^{k-1},V^{k-1})\}_{k\in\mathbb{N}}$, denoted by $\Upsilon$, is nonempty and compact. Furthermore, the sequence $\{\Xi(U^{k},V^{k},U^{k-1},V^{k-1})\}_{k\in\mathbb{N}}$ converges to a finite limit $\varpi^*$, with $\Xi \equiv \varpi^*$ on the entire set $\Upsilon$.
+
+    \item [(iii)] \textbf{Subgradient Bound:} There exist positive constants $c_1$ and $c_2$ bounding the subgradient such that for each $k\in\mathbb{N}$:
+    {\small
+    \begin{multline*}
+        {\rm dist}\big(0,\partial\Xi_{\lambda,\mu}(U^{k+1},V^{k+1},U^k,V^k)\big)\\
+        \begin{aligned}
+           &\leq c_1\big(\|U^{k+1}-\hat{U}^{k+1}\|_F+\|\hat{U}^{k+1}-U^{k}\|_F+\|U^k-U^{k-1}\|_F\big)\\
+        &\quad+c_2\big(\|V^{k+1}-\hat{V}^{k+1}\|_F+\|\hat{V}^{k+1}-V^{k}\|_F+\|V^k-V^{k-1}\|_F\big).  
+        \end{aligned}    
+    \end{multline*}
+    }
+    Here, the constants are given by $c_1 := \tau+\overline{\gamma}+2\rho\alpha_2+c_f$ and $c_2 := c_f+2\tau+\overline{\gamma}+2\rho\alpha_2$, where we denote $c_f := \sup_{k\in\mathbb{N}}\{\|U^k(V^k)^{\top}-X\|\}$.
+\end{itemize}
+\end{proposition}
+
+By invoking Theorem~\ref{thm:unified_global_convergence} with $Z^k = (U^k,V^k)$, $X^k = (Z^k, Z^{k-1})$, $\psi(X^k) = \Xi(U^{k},V^{k},U^{k-1},V^{k-1})$, $\Delta Z^k = Z^k - Z^{k-1}$ and $\mathcal{R}^k = \|U^{k}-\hat{U}^{k}\|_F+\|\hat{U}^{k}-U^{k-1}\|_F + \|V^{k}-\hat{V}^{k}\|_F+\|\hat{V}^{k}-V^{k-1}\|_F$, the global convergence of \cref{alg:iPALM} to a critical point $Z^*$ is immediately established.
+
+\section{A Proximal Active-Set Method based on P-Stationarity}
+
+
+To further accelerate convergence and rigorously tackle the exact $\ell_{2,0}$-norm sparsity under non-negativity constraints, we propose a proximal active-set method. This approach elegantly bridges the theoretical concept of Proximal-stationary (P-stationary) points with the computational efficiency of subspace optimization. 
+
+\subsection{P-Stationary Point and Active Set Formulation}
+
+ Let $F_{\mu}(U,V)$ denote the smooth coupling terms of the objective, and let $\gamma_{1,k} > 0$ denote the step-size parameter (typically bounded by the Lipschitz constant of $\nabla_U F_{\mu}$). A point $U$ satisfies the P-stationary condition \cite{zhang2021recursion,zhou2021newton} if:
+\begin{equation}\label{eq:p_stationary}
+    U = \prox_{g_1}^{1/\gamma_{1,k}}\left( U - \frac{1}{\gamma_{1,k}} \nabla_U F_{\mu}(U, V) \right).
+\end{equation}
+
+By analyzing the analytical solution of this modified proximal operator column by column, we can derive the explicit necessary and sufficient conditions for P-stationarity, which are summarized in the following theorem with the detailed proof deferred to Appendix D, available online.
+
+\begin{theorem}[P-Stationarity Conditions]\label{thm:p_stationarity}
+Given the penalty parameter $\lambda > 0$ and step-size $\gamma_{1,k} > 0$, a matrix $U \in \mathbb{R}_+^{n \times r}$ is a P-stationary point satisfying \eqref{eq:p_stationary} if and only if for each column index $i \in \{1,\dots,r\}$, exactly one of the following two conditions holds:
+\begin{enumerate}
+    \item[\bf (a)] {\bf Inactive (Zero) Column:} $U_i = 0$, and the negative part of the gradient is bounded by the threshold:
+    \begin{equation*}
+        \norm[2]{\left[ -\nabla_U F_{\mu}(U, V)_i \right]_+} \leq \sqrt{2\lambda \gamma_{1,k}},
+    \end{equation*}
+    \item[\bf (b)] {\bf Active (Non-zero) Column:} $U_i \neq 0$, satisfying the non-negative KKT conditions $U_i \geq 0$, $\nabla_U F_{\mu}(U, V)_i \geq 0$, and $U_i \odot \nabla_U F_{\mu}(U, V)_i = 0$, alongside the norm bound:
+    \begin{equation*}
+        \norm[2]{U_i} \geq \sqrt{\frac{2\lambda}{\gamma_{1,k}}}.
+    \end{equation*}
+\end{enumerate}
+\end{theorem}
+Theorem \ref{thm:p_stationarity} provides a powerful algorithmic foundation. It explicitly partitions the columns of $U$ into two disjoint sets based on a calculable threshold. To operationalize this, we define a projected gradient descent step prior to the $\ell_{2,0}$-norm hard thresholding:
+\begin{displaymath}
+    Z_U^k := \max\left(0, U^k - \frac{1}{\gamma_{1,k}} \nabla_U F_{\mu}(U^k, V^k)\right).
+\end{displaymath}
+Following the theoretical bounds established in the theorem, we can unequivocally identify the active set $\mathcal{T}_U^k$ at iteration $k$ via the thresholding rule:
+\begin{displaymath}
+    \mathcal{T}_U^k := \left\{ i \in \{1,\dots,r\} \;\Big|\; \norm[2]{(Z_U^k)_i} > \sqrt{\frac{2\lambda}{\gamma_{1,k}}} \right\}.
+\end{displaymath}
+
+This active set formulation completely decouples the optimization over $U$. For any column index in the inactive set ($i \notin \mathcal{T}_U^k$), we strictly enforce $U_i^{k+1} = 0$, aligning with Condition (a). For the active subspace ($i \in \mathcal{T}_U^k$), the $\ell_{2,0}$-norm penalty acts as a constant, and the objective reduces to minimizing the smooth function $F_\mu$ over the non-negative orthant to satisfy Condition (b). This is mathematically equivalent to approximately solving a Non-Negative Least Squares (NNLS) subproblem strictly confined to the active columns. 
+
+Applying a symmetric derivation to the block variable $V$, we establish the proposed Active-Set algorithm, detailed in Algorithm \ref{alg:ActiveSet}.
+
+\begin{algorithm}[!t]
+ \caption{\label{alg:ActiveSet}{\bf Proximal Active-Set Method for \cref{eq:l20_regularized_nmf}}}
+ \textbf{Initialization:} Choose $U^0 \ge 0$, $V^0 \ge 0$. Set $k:=0$. \\
+ \textbf{while} stopping conditions are not satisfied \textbf{do}
+ \begin{itemize}[leftmargin=*, nosep]
+  \item[\bf 1.] \textbf{Update $U$:} Select $\gamma_{1,k}\in \norm[2]{(V^k)^\top V^k} + \mu + [\alpha_1,\alpha_2]$. Compute intermediate variable $\tilde{U}^{k+1}$:
+                \begin{multline}\label{eq:pasm_tilde_U}
+                 \tilde{U}^{k+1} \in \mathop{\arg\min}_{U\in\mathbb{R}^{n\times r}} \Big\{\langle\nabla_U F_{\mu}(U^k,V^k), U\rangle\\ + \frac{\gamma_{1,k}}{2}\norm[F]{U\!-\!U^k}^2 + g_1(U)\Big\}.
+                \end{multline}
+                Get active set $\mathcal{T}_U^k = \big\{ i \;\big|\; \tilde{U}_i^{k+1} \neq 0 \big\}$. Set $\hat{U}_{i \notin \mathcal{T}_U^k}^{k+1} = 0$. \\
+                For $\mathcal{T} = \mathcal{T}_U^k$, approximately solve the NNLS subproblem:
+                \begin{equation}\label{eq:NNLS_U}
+                    \hat{U}_{\mathcal{T}}^{k+1} \approx \mathop{\arg\min}_{U_{\mathcal{T}} \ge 0} \Big\{ \frac{1}{2}\norm[F]{X - U_{\mathcal{T}}(V_{\mathcal{T}}^k)^\top}^2 + \frac{\mu}{2}\norm[F]{U_{\mathcal{T}}}^2 \Big\}.
+                \end{equation}
+
+  \item[\bf 2.] \textbf{Update $V$:} Select $\gamma_{2,k}\in \norm[2]{(\hat{U}^{k+1})^\top \hat{U}^{k+1}} + \mu + [\alpha_1,\alpha_2]$. Compute intermediate variable $\tilde{V}^{k+1}$:
+                \begin{multline}\label{eq:pasm_tilde_V}
+                 \tilde{V}^{k+1} \in \mathop{\arg\min}_{V\in\mathbb{R}^{m\times r}} \Big\{\langle\nabla_V F_{\mu}(\hat{U}^{k+1},V^k), V\rangle \\+ \frac{\gamma_{2,k}}{2}\norm[F]{V\!-\!V^k}^2 + g_2(V)\Big\}.
+                \end{multline}
+                Get active set $\mathcal{T}_V^k = \big\{ i \;\big|\; \tilde{V}_i^{k+1} \neq 0 \big\}$. Set $\hat{V}_{i \notin \mathcal{T}_V^k}^{k+1} = 0$. \\
+                For $\mathcal{T} = \mathcal{T}_V^k$, approximately solve the NNLS subproblem:
+                \begin{equation}\label{eq:NNLS_V}
+                    \hat{V}_{\mathcal{T}}^{k+1} \approx \mathop{\arg\min}_{V_{\mathcal{T}} \ge 0} \Big\{ \frac{1}{2}\norm[F]{X^\top - V_{\mathcal{T}}(\hat{U}_{\mathcal{T}}^{k+1})^\top}^2 + \frac{\mu}{2}\norm[F]{V_{\mathcal{T}}}^2 \Big\}.
+                \end{equation}
+
+  \item[\bf 3.] \textbf{Scale Balancing:} Compute $S^{k}$ and update $U^{k+1}$, $V^{k+1}$ exactly as in Step 2 of Algorithm \ref{alg:iPALM_scale}. Let $k \leftarrow k+1$.
+ \end{itemize}
+ \textbf{end while}
+\end{algorithm}
+\begin{remark}\label{remark3-ASHALS}
+ {\bf(a)} {\bf Equivalence to Subspace Optimization.} On the active set, finding the stationary point fundamentally isolates the optimization to the non-zero variables, explicitly reducing the dimensionality of the problem. Since the non-negativity constraint strictly dictates the KKT conditions (i.e., $\hat{U}_{\mathcal{T}}^{k+1} \odot \nabla_{U_{\mathcal{T}}} F_{\mu}(\hat{U}_{\mathcal{T}}^{k+1}, V^k) = 0$, $\hat{U}_{\mathcal{T}}^{k+1} \ge 0$, and $\nabla_{U_{\mathcal{T}}} F_{\mu}(\hat{U}_{\mathcal{T}}^{k+1}, V^k) \ge 0$), the subproblems \eqref{eq:NNLS_U} and \eqref{eq:NNLS_V} cleanly translate into NNLS optimization confined to the active support.
+ 
+ {\bf(b)} {\bf Inexact Solving of the NNLS Subproblem.} Calculating the exact solution for the NNLS subproblems is computationally expensive and practically unnecessary for large-scale matrices. Instead, we seek an approximate solution to decrease the objective effectively. While various algorithms can be employed for this inexact solve---such as Multiplicative Updates (MU), Projected Gradient Method (PGM), or Interior-Point methods---we adopt the Hierarchical Alternating Least Squares (HALS) method in this study due to its superior empirical efficiency. HALS inexactly minimizes the objective function column-by-column. For instance, to solve the subproblem \eqref{eq:NNLS_U}, let $A = X V_{\mathcal{T}}^k$ and $B = (V_{\mathcal{T}}^k)^\top V_{\mathcal{T}}^k$. Initializing the active submatrix $\hat{U}_{\mathcal{T}}$ with the Stage 1 output $\tilde{U}_{\mathcal{T}}^{k+1}$, the HALS update rule for the $j$-th column is formulated as:
+ {\small
+ \begin{displaymath}
+     (\hat{U}_{\mathcal{T}})_j \leftarrow \max\left(0, \frac{A_j - \sum_{l \neq j} (\hat{U}_{\mathcal{T}})_l B_{lj}}{B_{jj} + \mu} \right), \quad \text{for } j = 1, \dots, |\mathcal{T}|.
+ \end{displaymath}
+ }
+ By iteratively updating each column, this element-wise division avoids the massive computational overhead associated with exact solvers, and the final converged state naturally yields the desired Stage 2 variable $\hat{U}_{\mathcal{T}}^{k+1}$ with remarkably low per-iteration cost.
+\end{remark}
+
+\subsection{Global Convergence Analysis}
+\label{subsec:pasm_convergence}
+
+To rigorously establish the global convergence of the Proximal Active-Set Method (\Cref{alg:ActiveSet}) under the Kurdyka-{\L}ojasiewicz (KL) framework, we first analyze the properties of the single-sided HALS update for $U$. This step sequentially minimizes $\mathcal{L}(U) := h(U) + \delta_{\ge 0}(U)$ with $h(U) = \frac{1}{2}\|X-UV^\top\|_F^2 + \frac{\mu}{2}\|U\|_F^2$ while $V$ is fixed, yielding the exact column-wise update $u_i^{k+1} = \argmin_{u \ge 0} h(u_{<i}^{k+1}, u, u_{>i}^k)$. Notably, the inclusion of the $\frac{\mu}{2}\|U\|_F^2$ term allows us to dispense with the standard assumption that $\|v_i\|_2$ is strictly bounded away from zero \cite[Assumption 1]{hou2023convergence}. Moreover, we establish a tighter, rank-independent subgradient bound compared to \cite[Proposition 1 (ii)]{hou2023convergence}.
+
+\begin{lemma}[Sufficient Descent of HALS] \label{lem:descent}
+Let $\{U^k\}$ be the sequence generated by the single-sided HALS. There exists $c_1 \ge \frac{\mu}{2} > 0$ such that $\mathcal{L}(U^k) - \mathcal{L}(U^{k+1}) \ge c_1 \|U^k - U^{k+1}\|_F^2$.
+\end{lemma}
+\begin{proof}
+Since $\nabla^2_{u_i} h = (\|v_i\|_2^2 + \mu) I$ and $\mu > 0$, the objective $\mathcal{L}$ is strictly strongly convex with respect to $u_i$ with a modulus $m_i \ge \mu$. The exact block-coordinate minimization guarantees the descent inequality $\mathcal{L}(u_{< i}^{k+1}, u_{\ge i}^k) - \mathcal{L}(u_{\le i}^{k+1}, u_{> i}^k) \ge \frac{\|v_i\|_2^2 + \mu}{2} \|u_i^k - u_i^{k+1}\|_2^2$. Summing this over all $r$ columns yields the desired result with $c_1 = \frac{1}{2} \min_{1 \le i \le r} (\|v_i\|_2^2 + \mu)$.
+\end{proof}
+
+\begin{lemma}[Subgradient Bound of HALS] \label{lem:subgradient}
+There exists a subgradient $W^{k+1} \in \partial \mathcal{L}(U^{k+1})$ satisfying $\|W^{k+1}\|_F \le c_2 \|U^k - U^{k+1}\|_F$, where $c_2 = \|M_L\|_2$ and $M_L$ is the strictly lower triangular part of $V^\top V$.
+\end{lemma}
+\begin{proof}
+By the first-order optimality condition of the $i$-th subproblem, $0 \in \nabla_{u_i} h(u_{\le i}^{k+1}, u_{> i}^k) + \partial \delta_{\ge 0}(u_i^{k+1})$. We can explicitly construct $W^{k+1} \in \partial \mathcal{L}(U^{k+1})$ column-wise as $W_{u_i}^{k+1} = \nabla_{u_i} h(U^{k+1}) - \nabla_{u_i} h(u_{\le i}^{k+1}, u_{> i}^k)$. Given that the full gradient is $\nabla h(U) = U(V^\top V + \mu I) - XV$, this difference algebraically reduces to $W_{u_i}^{k+1} = \sum_{j=i+1}^r (u_j^{k+1} - u_j^k) (V^\top V)_{ji}$. Expressed in matrix form, this is exactly $W^{k+1} = (U^{k+1} - U^k) M_L$. Applying the Frobenius norm naturally bounds it by $\|W^{k+1}\|_F \le \|M_L\|_2 \|U^{k+1} - U^k\|_F$.
+\end{proof}
+
+Building upon these local properties of the active-set subproblems, we now extend the analysis to the entire PASM sequence, establishing the sufficient decrease and relative error conditions required by the KL framework.
+
+\begin{lemma}[Sufficient Decrease of PASM] \label{lem:sufficient_decrease}
+Let $\{(U^k, V^k)\}$ be the sequence generated by Algorithm \ref{alg:ActiveSet}. There exists a constant $\rho = \min(\alpha_1, \mu) > 0$ such that for all $k \ge 0$:
+{\small
+\begin{multline}
+\Psi(U^{k+1}, V^{k+1}) \le \Psi(U^k, V^k) \\- \frac{\rho}{2} \left( \|\hat{U}^{k+1} - \tilde{U}^{k+1}\|_F^2+\|\tilde{U}^{k+1} - U^k\|_F^2\right) \\- \frac{\rho}{2}\left(\|\hat{V}^{k+1} - \tilde{V}^{k+1}\|_F^2+\|\tilde{V}^{k+1} - V^k\|_F^2 \right).
+\end{multline}
+}
+\end{lemma}
+\begin{proof}
+By definition, $\tilde{U}^{k+1}$ corresponds to the hard-thresholding step. Setting $\beta_k=0$ in \eqref{Uk-subprob} yields:
+\begin{equation}
+\Psi(\tilde{U}^{k+1}, V^k) \le \Psi(U^k, V^k) - \frac{\alpha_1}{2} \|\tilde{U}^{k+1} - U^k\|_F^2.
+\end{equation}
+
+Next, $\hat{U}^{k+1}$ is obtained by solving the NNLS subproblem restricted to the active set $\mathcal{T}_U^k$. Since $\tilde{U}^{k+1}$ shares this exact support and is feasible, Lemma \ref{lem:descent} guarantees:
+\begin{equation}
+\Psi(\hat{U}^{k+1}, V^k) \le \Psi(\tilde{U}^{k+1}, V^k) - \frac{\mu}{2} \|\hat{U}^{k+1} - \tilde{U}^{k+1}\|_F^2.
+\end{equation}
+
+Combining these establishes a sufficient decrease for the $U$-update with $\rho = \min(\alpha_1, \mu)$. Symmetrically, the updates for $V$ yield intermediate variables $\tilde{V}^{k+1}$ and $\hat{V}^{k+1}$, achieving an analogous descent. Finally, the scale balancing step strictly guarantees $\Psi(U^{k+1}, V^{k+1}) \le \Psi(\hat{U}^{k+1}, \hat{V}^{k+1})$ (see Remark \ref{remark2-scale}a), concluding the proof.
+\end{proof}
+
+\begin{lemma}[Subgradient Bound of PASM] \label{lem:subgradient_bound}
+Let $\{(U^k, V^k)\}$ be the sequence generated by Algorithm \ref{alg:ActiveSet}. There exist a constant $C=C_V+C_U+\sqrt{2}\mu+\tau+(\sqrt{2}+1)c_f$ and a subgradient $W^{k+1} \in \partial \Psi(U^{k+1}, V^{k+1})$ such that:
+{\small
+\begin{multline}
+\|W^{k+1}\|_F \le C \left( \|\hat{U}^{k+1} - \tilde{U}^{k+1}\|_F+\|\tilde{U}^{k+1} - U^k\|_F \right. \\
+\left. +\|\hat{V}^{k+1} - \tilde{V}^{k+1}\|_F+\|\tilde{V}^{k+1} - V^k\|_F \right).
+\end{multline}
+}
+\end{lemma}
+\begin{proof}
+Let the global objective be $\Psi(U, V) = F_\mu(U,V) + g_1(U) + g_2(V)$. We construct $W_U^{k+1} \in \partial_U \Psi(U^{k+1}, V^{k+1})$ column-wise based on the active set $\mathcal{T}_U^k$. For $i \notin \mathcal{T}_U^k$, Algorithm \ref{alg:ActiveSet} explicitly enforces $U_i^{k+1} = \mathbf{0}$. Since $\partial \|0\|_{2,0} = \mathbb{R}^n$, we can trivially select an element to fully absorb the smooth gradient and normal cone components, setting $(W_U^{k+1})_i = \mathbf{0}$.
+
+For the active set $\mathcal{T} = \mathcal{T}_U^k$, the local $\ell_{2,0}$-norm subdifferential is $\{\mathbf{0}\}$. Based on Lemma \ref{lem:subgradient}, the HALS phase yields a subgradient $\widetilde{W}_{U_{\mathcal{T}}}^{k+1}$ bounded by $C_V \|\hat{U}_{\mathcal{T}}^{k+1} - \tilde{U}_{\mathcal{T}}^{k+1}\|_F$, where $C_V = \sup_k \|M_{L, V^k}\|_2$. Correcting for the gradient lag caused by the subsequent $V$-update and scale balancing, we have:
+\begin{equation}
+(W_U^{k+1})_{\mathcal{T}} = \widetilde{W}_{U_{\mathcal{T}}}^{k+1} + \nabla_{U_{\mathcal{T}}} F_\mu(U^{k+1}, V^{k+1}) - \nabla_{U_{\mathcal{T}}} F_\mu(\hat{U}^{k+1}, V^k).
+\end{equation}
+
+Exploiting the global Lipschitz continuity of $\nabla_U F_\mu$ over bounded trajectories, we can bound the gradient difference block using the triangle inequality:
+\begin{multline}
+\|W_U^{k+1}\|_F \le C_V \|\hat{U}^{k+1} - \tilde{U}^{k+1}\|_F + c_f\|V^{k+1}-\hat{V}^{k+1}\|_F\\+\mu\|U^{k+1}-\hat{U}^{k+1}\|_F+(c_f+\tau)\|\hat{V}^{k+1}-V^k\|_F,
+\end{multline}
+where $\tau := \sup_k \max(\tau_{V^k}, \tau_{\hat{V}^k}, \tau_{U^{k+1}}, \tau_{\hat{U}^{k+1}})$ and $c_f := \sup_k \|U^k (V^k)^\top - X\|_F$. 
+
+Symmetrically, we construct $W_V^{k+1} \in \partial_V \Psi(U^{k+1}, V^{k+1})$ to obtain an analogous bound based on $C_U = \sup_k \|M_{L, \hat{U}^{k+1}}\|_2$. Assembling $W^{k+1} = (W_U^{k+1}, W_V^{k+1})$ and applying Lemma \ref{lemma:matrix_jump} (which bounds the displacements $\|U^{k+1}-\hat{U}^{k+1}\|_F$ and $\|V^{k+1}-\hat{V}^{k+1}\|_F$ strictly by successive iterate differences) yields the final constant $C = C_V + C_U + \sqrt{2}\mu + \tau + (\sqrt{2}+1)c_f$. This establishes the relative error bound and completes the proof.
+\end{proof}
+
+Based on \Cref{thm:unified_global_convergence} with $Z^k = (U^k,V^k)$, $X^k = Z^k$, $\psi(X^k) = \Psi(U^k,V^k)$, $\Delta Z^k = Z^{k+1} - Z^k$, and $\mathcal{R}^k = \|\hat{U}^{k+1} - \tilde{U}^{k+1}\|_F+\|\tilde{U}^{k+1} - U^k\|_F+\|\hat{V}^{k+1} - \tilde{V}^{k+1}\|_F+\|\tilde{V}^{k+1} - V^k\|_F$, the sequence $\{Z^k\}_{k\in\mathbb{N}}$ globally converges to a critical point $Z^*$.
+
+
+
+
+
+
+
+\section{Numerical Experiments}\label{sec:experiments}
+
+In this section, we evaluate the efficiency and effectiveness of the three proposed algorithms: iPALM, Scale-Balanced iPALM (S-iPALM), and the Proximal Active-Set Method (PASM). The experiments are structured into three parts: (1) an algorithmic efficiency comparison against the conventional PALM method; (2) optimal rank selection performance on synthetic data compared with Singular Value Hard Thresholding (SVHT) and Cross-Validation (CV); and (3) practical validation on real-world datasets. All experiments are implemented in MATLAB R2025b on a PC equipped with an Intel Core i9-14900HX 2.20GHz processor and 32GB of RAM. The MATLAB implementation and scripts used in the numerical experiments are publicly available at \url{https://github.com/Kemoralocy/ORS-L20-NMF}.
+
+\subsection{Implementation Details}\label{sec:implementation}
+
+Our stopping criterion first requires the stabilization of the support set, meaning the positive rank must remain constant for $T_1 = 20$ successive iterations:
+\begin{equation}
+    \mathrm{rank}_+(X^k) = \dots = \mathrm{rank}_+(X^{k-T_1}),
+\end{equation}
+where $\mathrm{rank}_+(X^j) = \min(\mathrm{rank}(U^j), \mathrm{rank}(V^j))$. Once stabilized, the algorithm terminates if any of the following conditions is met:
+
+\begin{itemize}
+    \item[\textbf{1.}] \textbf{Relative decrease of the objective function:}
+    \begin{equation}
+        \frac{|\Phi_{\lambda,\mu}(U^k,V^k) - \Phi_{\lambda,\mu}(U^{k-T_2},V^{k-T_2})|}{\max(1, |\Phi_{\lambda,\mu}(U^k,V^k)|)} \le \epsilon.
+    \end{equation}
+    
+    \item[\textbf{2.}] \textbf{Relative change of the variables:}
+    \begin{equation}
+        \frac{\|(U^k,V^k) - (U^{k-T_3},V^{k-T_3})\|_F}{\max(1, \|(U^k,V^k)\|_F)} \le \epsilon.
+    \end{equation}
+    
+    \item[\textbf{3.}] \textbf{Projected gradient stationarity:}
+    Given that Algorithm 3 is a two-stage method and structurally distinct from Algorithms 1 and 2, we define the projected gradient for $U$ as follows:
+    {\small
+    \begin{multline}
+        (\nabla^p_U F_{\mu}(U,V))_{ij} \\= 
+        \begin{cases} 
+            (\nabla_U F_{\mu}(U,V))_{ij}, &\begin{multlined}[t]
+             \text{if } (\nabla_U F_{\mu}(U,V))_{ij} < 0 \text{ or } U_{ij} > 0,    
+            \end{multlined} \\
+            0, & \text{otherwise}.
+        \end{cases}
+    \end{multline}
+    }
+    The projected gradient $\nabla^p_V F_{\mu}(U,V)$ is defined analogously. According to \Cref{prop:partial}, it directly follows that $\nabla^p_U F_{\mu}(U^k,V^k) \in \partial_U \Psi_{\lambda,\mu}(U^k,V^k)$ and $\nabla^p_V F_{\mu}(U^k,V^k) \in \partial_V \Psi_{\lambda,\mu}(U^k,V^k)$. Thus, the termination condition is given by:
+    \begin{equation}
+        \|(\nabla^p_U F_{\mu}(U^k,V^k), \nabla^p_V F_{\mu}(U^k,V^k))\|_F \le \epsilon_1.
+    \end{equation}
+    However, it is worth noting that all gradient-based stopping criteria remain sensitive to scaling \cite{kim2011fast,kim2014algorithms,gillis2020nonnegative}.
+\end{itemize}
+
+We empirically set $T_2 = T_3 = 10$, $\epsilon = 10^{-4}$, and $\epsilon_1 = 10^{-3}$. For the proposed algorithms, the step sizes are selected as $\gamma_{1,k}=\tau_{\!V^k}+\delta$ and $\gamma_{2,k}= \tau_{\!U^{k+1}} + \delta$ with $\delta=10^{-6}$. We employ Nesterov's accelerated strategy
+  \cite{Nesterov83} to yield $\beta_k$ of Algorithm \ref{alg:iPALM} and \ref{alg:iPALM_scale}, i.e.,
+  $\beta_k=\frac{t_{k-1}-1}{t_{k}}$ with $t_{-1}=t_0=1$ and $t_{k+1}=\frac{1+\sqrt{4t_k^2+1}}{2}$.
+  Though our convergence results require a restriction on $\beta_k$, numerical tests
+  show that Algorithm \ref{alg:iPALM} and \ref{alg:iPALM_scale} still converge without it. In view of this,
+  we do not impose any restriction on such $\beta_k$ for the subsequent tests,
+  and leave this gap for a future research topic. Across all experiments, we initialize the estimated rank to $r=\min(\lceil0.5\min(n,m)\rceil,50)$ and fix $\mu=10^{-8}$.
+
+Next, we specify the adaptive choice of $\lambda$. For the $i$th warm start, let $\hat{P}^{i,0}$ denote $\hat{P}^0$ in \Cref{remark1-iPALM}, write $\gamma_i$ for its $U$-block step size, and let $g^{(i)\downarrow}$ be the nonincreasing rearrangement of $\{\|(\hat{P}^{i,0})_j\|_2^2:j\in\mathcal{T}_i\}$, where $\mathcal{T}_i$ is the active support and $q_i=|\mathcal{T}_i|$. The rule therein shows that column $j$ is retained precisely when $\lambda<\frac{1}{2}\gamma_i\|(\hat{P}^{i,0})_j\|_2^2$. Therefore, with $\varsigma=10^{-8}$, we set
+\begin{equation}\label{eq:adaptive_lambda_path}
+\begin{aligned}
+\lambda_1 = \tfrac{1}{2}(1+\varsigma)\gamma_0
+g_{q_0}^{(0)\downarrow}&, \quad
+\overline{\lambda}_i = \tfrac{1}{2}(1+\varsigma)\gamma_i
+g_2^{(i)\downarrow},\\
+\lambda_{i+1} =& \lambda_i+
+\frac{\overline{\lambda}_i-\lambda_i}{N_\lambda-i},
+\end{aligned}
+\end{equation}
+where $\lambda_1$ crosses the smallest initial breakpoint and $\overline{\lambda}_i$ crosses the second-largest current breakpoint. Since $U$ is updated first, the $U$-side quantities are used; for PASM, the same construction uses $Z_U^0$ in place of $\hat P^0$. Each subproblem is warm-started from the preceding solution. Unless otherwise specified, the path terminates at rank one or after $N_\lambda=30$ points; the diagnostic experiments in \Cref{sec:lambda_path_analysis,sec:scale_balancing_experiment} use $N_\lambda=20$. From the solutions associated with distinct ranks, we compute
+\begin{equation}\label{eq:marginal_rank_score}
+\vartheta(i)=
+\frac{|\mathrm{loss}(i-1)-\mathrm{loss}(i)|}
+{|\mathrm{rank}(i-1)-\mathrm{rank}(i)|}.
+\end{equation}
+With $\mathrm{loss}(0)=0.5(\|X\|_F^2-\sigma_1(X)^2)$ and $\mathrm{rank}(0)=1$, we select $\lambda_{i^*-1}$, where $i^*$ is the first index satisfying $\vartheta(i^*-1)/\vartheta(i^*)>\tau$; we use $\tau=5$ for synthetic data and $\tau=2$ for real-world data.
+
+\subsection{Algorithmic Efficiency Comparison}\label{sec:efficiency}
+
+We first evaluate the computational efficiency of PALM, iPALM, S-iPALM, and PASM in solving model \cref{eq:l20_regularized_nmf} on small-scale ($n = 100, m = 80$) and large-scale ($n = 1000, m = 800$) synthetic non-negative matrices. All four algorithms are strictly initialized with the exact same random non-negative starting point $(U^0, V^0)$, an overestimated rank $r = 30$, and fixed penalty parameters $\lambda$ and $\mu$.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{results/generated/figure1_efficiency/Optimization_Metrics_m100_n80.eps}
+    \includegraphics[width=1\linewidth]{results/generated/figure1_efficiency/Optimization_Metrics_m1000_n800.eps}
+    \caption{Comparison of computational efficiency among PALM, iPALM, S-iPALM, and PASM: objective function value, projected gradient norm and rank versus iterations and CPU running time.}
+    \label{fig:efficiency}
+\end{figure}
+
+Figure \ref{fig:efficiency} plots the objective function values against the iteration count and computational time. Both iPALM and S-iPALM exhibit significantly faster objective descent per iteration compared to the baseline PALM. Most notably, the proposed PASM demonstrates an overwhelming advantage in both iteration efficiency and overall running time.
+
+\subsection{Continuous \texorpdfstring{$\lambda$}{lambda}-Path versus Discrete Rank Search}\label{sec:lambda_path_analysis}
+
+We next illustrate how the warm-started $\lambda$-path eliminates redundant components and why it is preferable to a discrete $r$-path. The diagnostic experiments use synthetic data generated as described in \Cref{sec:synthetic} with $m=100$, $n=80$, and $r^*=10$, together with the Swimmer dataset in \Cref{sec:real_data}, whose reference rank is $r^*=16$. We set $\mu=10^{-8}$ and $N_\lambda=20$ and use the stopping tolerances specified in \Cref{sec:implementation}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{results/generated/figure2_lambda_path/Lambda_Path_with_Iters.pdf}
+    \caption{Continuous $\lambda$-paths and warm-start iteration counts on the synthetic and Swimmer datasets. The settings are $m=100$, $n=80$, and $r^*=10$ for the synthetic data; $r^*=16$ for Swimmer; $\mu=10^{-8}$; and $N_\lambda=20$.}
+    \label{fig:lambda_path}
+\end{figure}
+
+As shown in \Cref{fig:lambda_path}, the estimated rank changes in a piecewise-constant manner and exhibits a clear plateau at the reference rank, where the reconstruction error is also low. Apart from the initial solve and several rank-transition points, the warm-started subproblems require relatively few iterations, indicating that solutions can be efficiently reused within a rank plateau.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{results/generated/figure3_lambda_vs_rank/Three_Model_Time_Comparison.pdf}
+    \caption{Computational-time comparison between the continuous $\lambda$-path and two discrete $r$-paths of the Discrete-Rank model (i.e., $\lambda=0$ in \eqref{eq:l20_regularized_nmf}, with $r$ varied from large to small or from small to large). The discrete paths use $r\in\{2,\ldots,20\}$ for the synthetic data and $r\in\{2,\ldots,40\}$ for Swimmer; $\mu=10^{-8}$ and $N_\lambda=20$.}
+    \label{fig:time_comparison}
+\end{figure}
+
+\Cref{fig:time_comparison} further compares the continuous $\lambda$-path with two discrete $r$-paths. On the synthetic data, the proposed path requires $0.66$ seconds in total, compared with $3.46$ and $3.38$ seconds for the decreasing- and increasing-rank paths, respectively. On Swimmer, the corresponding times are $5.10$, $17.38$, and $15.34$ seconds. A discrete $r$-path must repeatedly change the dimensions of the factor matrices: decreasing $r$ discards learned components, whereas increasing $r$ introduces randomly initialized columns. Both operations disrupt the current solution and require substantial re-optimization at successive ranks. In contrast, the continuous $\lambda$-path retains fixed factor dimensions and progressively removes redundant components, allowing the information accumulated at preceding path points to be preserved.
+
+\subsection{Effect of Scale Balancing on Rank Selection}\label{sec:scale_balancing_experiment}
+
+Using the same datasets and parameter settings as in \Cref{sec:lambda_path_analysis}, we compare S-iPALM with the original iPALM to evaluate the effect of scale balancing on the $\lambda$-path.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{results/generated/figure4_scale_balancing/Lambda_Path_Comparison_Scale_vs_NoScale.pdf}
+    \caption{Effect of scale balancing on the $\lambda$-paths for the synthetic and Swimmer datasets. S-iPALM denotes the scale-balanced method and iPALM its unbalanced counterpart; $\mu=10^{-8}$ and $N_\lambda=20$.}
+    \label{fig:scale_comparison}
+\end{figure}
+
+\Cref{fig:scale_comparison} shows that scale balancing improves the stability of the rank-selection path. For the synthetic data, S-iPALM produces a wider plateau at the true rank and maintains near-zero recovery error over that plateau. For Swimmer, S-iPALM reaches the reference rank at a substantially smaller value of $\lambda$ and with a lower reconstruction error, whereas the unbalanced method remains over-ranked over much of the path.
+
+In view of the algorithmic efficiency results in \Cref{sec:efficiency} and the scale-balancing behavior observed above, the subsequent synthetic experiments use iPALM without scale balancing, whereas the real-world experiments use its scale-balanced variant; for brevity, both are reported as iPALM.
+
+\subsection{Numerical Results for Synthetic Data}\label{sec:synthetic}
+
+Next, we compare the rank recovery performance of iPALM and PASM against SVHT and CV on synthetic data, as a recent comprehensive evaluation \cite{eswar2024rank} has identified them as the most promising and reliable practical baselines for NMF rank selection. Performance is evaluated using the recovery error (RE) between the ground-truth factor $W^*$ and the estimated factor $W$. To remove the scaling ambiguity of NMF \cite{gillis2020nonnegative,landy2026bayesnmf}, all nonzero columns are normalized to unit $\ell_2$-norm, yielding $\bar W^*$ and $\bar W$, while zero columns in $W$ remain zero. Following standard factor-alignment practice \cite{qu2015subspace,kuhn1955hungarian}, let $\Pi^*$ denote the optimal partial permutation obtained by the Hungarian algorithm, and let $\mathcal M$ be the indices of the matched columns in $\bar W$. We define
+\begin{equation}
+    \operatorname{RE}(W^*,W)
+    =
+    \left\|\bar W^*-\bar W\Pi^*\right\|_F
+    +
+    \left\|\bar W_{:,\mathcal M^c}\right\|_F .
+\end{equation}
+The first term measures the optimally aligned factor error and automatically penalizes rank underestimation by matching missing components with zero columns, whereas the second term penalizes unmatched columns caused by rank overestimation. Thus, the metric accounts for the scaling and permutation ambiguities of NMF as well as rank mismatch.
+
+The synthetic observation matrix is generated as $X = \max(0, U^*(V^*)^\top + \sigma \mathcal{E})$, where factors $U^* \in \mathbb{R}^{n \times r^*}$ and $V^* \in \mathbb{R}^{m \times r^*}$ are independently sampled from $\mathcal{N}(0,1)$ and truncated to non-negativity. We evaluate matrix dimensions from $(1000, 400)$ to $(5000, 4000)$, varying the true rank $r^* \in \{10, 20\}$ and noise level $\sigma \in \{0.1, 0.3\}$. Both iPALM and PASM are capped at 2000 iterations with a tolerance of $10^{-4}$.
+
+\begin{table*}[htbp]
+\centering
+\caption{Average RE, predicted rank, and running time (in seconds) of four methods for synthetic datasets. `-' indicates that the relative error is not applicable or the algorithm failed to complete within acceptable time.}
+\label{tab:synthetic}
+\scalebox{0.8}{
+\begin{tabular}{cccc|ccc|ccc|ccc|ccc}
+\toprule
+\multirow{2}{*}{$n$} & \multirow{2}{*}{$m$} & \multirow{2}{*}{$\sigma$} & \multirow{2}{*}{$r^*$} & \multicolumn{3}{c}{iPALM} & \multicolumn{3}{c}{PASM} & \multicolumn{3}{c}{SVHT} & \multicolumn{3}{c}{CV} \\
+\cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13} \cmidrule(lr){14-16}
+ & & & & Rank & RE & Time & Rank & RE & Time & Rank & RE & Time & Rank & RE & Time \\
+\midrule
+\csvreader[
+    late after line=\\, 
+]{results/reference/table1_synthetic/NMF_Synthetic_Experiments_Formatted_m1000.csv}{
+    m=\m, n=\n, sigma=\sig, r_star=\rstar,
+    iPALM_best_rank=\iprank, iPALM_RE=\ipre, iPALM_time=\iptime,
+    PASM_best_rank=\pasrank, PASM_RE=\pasre, PASM_time=\pastime,
+    SVHT_best_rank=\svhtrank, SVHT_RE=\svhtre, SVHT_time=\svhttime,
+    CV_best_rank=\cvrank, CV_RE=\cvre, CV_time=\cvtime
+}{%
+    \m & \n & \sig & \rstar & 
+    \iprank & \ipre & \iptime & 
+    \pasrank & \pasre & \pastime & 
+    \svhtrank & \svhtre & \svhttime & 
+    \cvrank & \cvre & \cvtime
+}
+\midrule
+\csvreader[
+    late after line=\\, 
+]{results/reference/table1_synthetic/NMF_Synthetic_Experiments_Formatted_m3000.csv}{
+    m=\m, n=\n, sigma=\sig, r_star=\rstar,
+    iPALM_best_rank=\iprank, iPALM_RE=\ipre, iPALM_time=\iptime,
+    PASM_best_rank=\pasrank, PASM_RE=\pasre, PASM_time=\pastime,
+    SVHT_best_rank=\svhtrank, SVHT_RE=\svhtre, SVHT_time=\svhttime,
+    CV_best_rank=\cvrank, CV_RE=\cvre, CV_time=\cvtime
+}{%
+    \m & \n & \sig & \rstar & 
+    \iprank & \ipre & \iptime & 
+    \pasrank & \pasre & \pastime & 
+    \svhtrank & \svhtre & \svhttime & 
+    \cvrank & \cvre & \cvtime
+}
+\midrule
+\csvreader[
+    late after line=\\, 
+]{results/reference/table1_synthetic/NMF_Synthetic_Experiments_Formatted_m5000.csv}{
+    m=\m, n=\n, sigma=\sig, r_star=\rstar,
+    iPALM_best_rank=\iprank, iPALM_RE=\ipre, iPALM_time=\iptime,
+    PASM_best_rank=\pasrank, PASM_RE=\pasre, PASM_time=\pastime,
+    SVHT_best_rank=\svhtrank, SVHT_RE=\svhtre, SVHT_time=\svhttime,
+    CV_best_rank=\cvrank, CV_RE=\cvre, CV_time=\cvtime
+}{%
+    \m & \n & \sig & \rstar & 
+    \iprank & \ipre & \iptime & 
+    \pasrank & \pasre & \pastime & 
+    \svhtrank & \svhtre & \svhttime & 
+    \cvrank & \cvre & \cvtime
+}
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+As detailed in Table \ref{tab:synthetic}, PASM perfectly recovers the true rank $r^*$ across all dimensions and noise levels with 100\% accuracy. iPALM is comparably precise, overestimating by only a single rank under strong noise conditions ($n=3000, m=1000, \sigma=0.3$). SVHT, while computationally fast as it avoids full factorizations, suffers from systematic rank overestimation as dimensions scale up. When accurately predicting the rank, both iPALM and PASM achieve exceptionally low relative errors ($10^{-2}$ to $10^{-1}$), directly matching the benchmark performance of CV. Furthermore, utilizing the $\lambda$-path warm-start grants iPALM and PASM excellent scalability, converging in seconds, whereas the exhaustive CV method faces severe computational bottlenecks, entirely failing on $n=5000$ matrices.
+
+\subsection{Performance on Real-World Datasets}\label{sec:real_data}
+
+We conclude by validating our framework on four diverse real-world datasets spanning single-cell genomics, computer vision, and text mining. While real-world noise prevents a strictly exact non-negative rank, this theoretical value closely aligns with the known number of classes or topics \cite{cai2023rank,eswar2024rank}. Therefore, we logically adopt the latter as our baseline.
+
+\begin{itemize}
+    \item \textbf{PBMC3K\cite{zheng2017massively}:} A single-cell RNA-seq dataset ($2700 \times 13714$) with 9 distinct biological cell types, serving as the reference rank.
+    \item \textbf{Swimmer\cite{donoho2003does}:} A synthetic image dataset ($256 \times 1024$) of stick figures featuring 16 independent limb positions, yielding a reference rank of 16.
+    \item \textbf{AT\&T Faces\cite{samaria1994parameterisation}:} A facial image dataset ($400 \times 4096$) containing 10 distinct subjects, providing a reference rank of 10.
+    \item \textbf{Web of Science (WoS)\cite{kowsari2017HDLTex}:} A high-dimensional text corpus ($5736 \times 20082$) organized into 11 subcategories, setting the reference rank to 11.
+\end{itemize}
+
+\begin{table*}[htbp]
+\centering
+\caption{Comparison of estimated ranks and execution time (seconds) on real-world datasets.}
+\label{tab:performance_comparison}
+\small
+\setlength{\tabcolsep}{3.2pt} % Adjust column separation for a perfect fit
+\begin{tabular}{lcc cc cc cc cc}
+\toprule
+\multirow{2}{*}{\textbf{Dataset}} & \multirow{2}{*}{\textbf{Dimension}} & \multirow{2}{*}{\textbf{reference rank}} &  
+\multicolumn{2}{c}{\textbf{iPALM}} & \multicolumn{2}{c}{\textbf{PASM}} & \multicolumn{2}{c}{\textbf{SVHT}} \\
+\cmidrule(r){4-5} \cmidrule(r){6-7} \cmidrule(r){8-9} \cmidrule{10-11}
+& & & \textbf{Rank} & \textbf{Time} & \textbf{Rank} & \textbf{Time} & \textbf{Rank} & \textbf{Time} \\
+\midrule
+PBMC3K           & $2700 \times 13714$  & 9                  &8 & 25.15&  9& 24.11& 665& 8.05& \\
+Swimmer          & $256 \times 1024$    & 16                 &16 & 0.89& 16 &0.72 &22 &0.08 & \\
+AT\&T Faces      & $400 \times 4096$    & 10                 &10 & 1.75& 10 &1.13 & 114&0.12 & \\
+Web of Science   & $5736 \times 20082$ & 11              & 10&9.93 & 10 & 25.68& 1162& 9.04& \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table \ref{tab:performance_comparison} summarizes the comparative results. SVHT is highly vulnerable to the complex, non-Gaussian noise structures inherent in real-world observations, causing it to severely overestimate dimensions (e.g., estimating 665 for PBMC3K and 1162 for WoS). In stark contrast, both PASM and iPALM exhibit robust estimation capabilities. PASM perfectly recovers the reference ranks for PBMC3K, Swimmer, and AT\&T Faces, only underestimating WoS by a margin of 1. Computationally, an interesting trade-off emerges: while PASM executes faster on image and single-cell datasets, iPALM offers a significant speed advantage on the massive, sparse WoS text dataset (9.93s vs. 25.68s). Consequently, PASM is highly recommended when precise rank accuracy is paramount, whereas iPALM serves as a highly efficient alternative for scaling to massive, high-dimensional textual or sparse datasets.
+
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+In this paper, we proposed a column $\ell_{2,0}$-norm regularized NMF model for estimating the factorization rank from a rough upper bound. A warm-started $\lambda$-path progressively eliminates redundant components without repeatedly changing the dimensions of the factor matrices. From a theoretical perspective, we established conditions under which critical points with suitably bounded objective values recover the underlying nonnegative rank, and characterized the relationships between the critical points and local minimizers of the proposed model and its smooth auxiliary counterpart. We also quantified the possible reconstruction-error floor induced by a positive squared Frobenius-norm regularization parameter, which motivates combining a sufficiently small $\mu$ with the column $\ell_{2,0}$ penalty. For computing the proposed model, we developed iPALM, its scale-balanced variant S-iPALM, and a Proximal Active-Set Method (PASM). The scale-balancing step preserves the reconstructed matrix while equalizing the norms of paired factor columns, and PASM exploits the identified active support to reduce the dimension of the NNLS subproblems. Under the stated algorithmic conditions, the Kurdyka--\L{}ojasiewicz analysis establishes whole-sequence convergence of the proposed methods to critical points. Numerical experiments on synthetic and benchmark datasets show that PASM recovers the true rank in all tested synthetic configurations, while the estimates produced by iPALM and PASM differ from the adopted reference ranks by at most one on the four benchmark datasets. Comparisons with SVHT and cross-validation further demonstrate favorable rank-estimation accuracy and computational efficiency in the tested settings. Future work will investigate the statistical properties of the adaptive $\lambda$-path, relax the assumptions required for exact rank recovery, and extend the proposed framework to tensor and large-scale stochastic settings.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}  
+
+
+\newpage
+
+
+
+
+
+
+\vfill
+
+\end{document}

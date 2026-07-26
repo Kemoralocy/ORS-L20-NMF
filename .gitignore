@@ -1,0 +1,16 @@
+# MATLAB generated files
+*.asv
+*.m~
+*.autosave
+slprj/
+codegen/
+
+# Generated experiment outputs
+results/generated/*
+!results/generated/.gitkeep
+
+# Local editor and operating-system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
